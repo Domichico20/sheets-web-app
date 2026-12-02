@@ -377,6 +377,62 @@
       border-bottom: none;
     }
 
+    /* Gear opens the Settings page. Hidden until an admin is on the main page, so other layouts stay the same. */
+    .settings-gear-btn,
+    .settings-back-btn {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: calc(50% + 124px);
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--app-primary-dark);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 20px rgba(15, 23, 42, 0.07);
+      cursor: pointer;
+      z-index: 3;
+    }
+
+    .settings-gear-btn:hover,
+    .settings-back-btn:hover {
+      background: #fff;
+      color: var(--app-primary);
+    }
+
+    body.app-bg.is-admin:not(.settings-open) .settings-gear-btn {
+      display: inline-flex;
+    }
+
+    body.app-bg.is-admin.settings-open .settings-back-btn {
+      display: inline-flex;
+    }
+
+    #settingsPage {
+      display: none;
+    }
+
+    body.app-bg.is-admin.settings-open #settingsPage {
+      display: block;
+    }
+
+    body.app-bg.is-admin.settings-open #appSection > :not(#settingsPage) {
+      display: none !important;
+    }
+
+    @media (max-width: 720px) {
+      .settings-gear-btn,
+      .settings-back-btn {
+        left: auto;
+        right: 4px;
+      }
+    }
+
     @media (max-width: 640px) {
       .exp-item {
         flex-direction: column;
@@ -2423,6 +2479,17 @@
     <div class="abstract-grid"></div>
   </div>
   <header>
+    <button type="button" id="settingsGearBtn" class="settings-gear-btn" onclick="openSettingsPage()" aria-label="Settings" title="Settings" hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+    <button type="button" id="settingsBackBtn" class="settings-back-btn" onclick="closeSettingsPage()" aria-label="Back to main page" title="Back" hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6"></path>
+      </svg>
+    </button>
     <img src="1%20logo.png" alt="Company Logo"
       class="logo" width="200" height="200" decoding="async" fetchpriority="high">
   </header>
@@ -2473,19 +2540,21 @@
       <div id="expirationsList" class="expirations-list"></div>
     </div>
 
-    <div id="adminSettingsPanel" class="admin-only-panel">
-      <h3>Settings <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · passwords stay hidden)</span></h3>
-      <div class="admin-user-form">
-        <input type="text" id="newAppUsername" placeholder="Username" autocomplete="off">
-        <input type="password" id="newAppUserPassword" placeholder="Password" autocomplete="new-password">
-        <button type="button" class="admin-mini-btn admin-add" onclick="adminAddUser()">Add User</button>
+    <div id="settingsPage" hidden>
+      <div id="adminSettingsPanel" class="admin-only-panel">
+        <h3>Settings <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · passwords stay hidden)</span></h3>
+        <div class="admin-user-form">
+          <input type="text" id="newAppUsername" placeholder="Username" autocomplete="off">
+          <input type="password" id="newAppUserPassword" placeholder="Password" autocomplete="new-password">
+          <button type="button" class="admin-mini-btn admin-add" onclick="adminAddUser()">Add User</button>
+        </div>
+        <div id="adminUserList" class="expirations-list"></div>
       </div>
-      <div id="adminUserList" class="expirations-list"></div>
-    </div>
 
-    <div id="adminActivityPanel" class="admin-only-panel">
-      <h3>Activity <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · records cannot be edited or deleted)</span></h3>
-      <div id="activityLogList" class="expirations-list"></div>
+      <div id="adminActivityPanel" class="admin-only-panel">
+        <h3>Activity <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · records cannot be edited or deleted)</span></h3>
+        <div id="activityLogList" class="expirations-list"></div>
+      </div>
     </div>
 
     <form id="searchForm" onsubmit="event.preventDefault(); searchData();">
@@ -3200,13 +3269,46 @@
       if (sessionRole === 'admin') refreshActivityPanel();
     }
 
+    function syncSettingsAccess() {
+      const admin = sessionRole === 'admin';
+      if (!admin) document.body.classList.remove('settings-open');
+      const open = admin && document.body.classList.contains('settings-open');
+      const gear = document.getElementById('settingsGearBtn');
+      const back = document.getElementById('settingsBackBtn');
+      const page = document.getElementById('settingsPage');
+      if (gear) gear.hidden = !admin || open;
+      if (back) back.hidden = !open;
+      if (page) page.hidden = !open;
+    }
+
+    function openSettingsPage() {
+      if (sessionRole !== 'admin') {
+        document.body.classList.remove('settings-open');
+        syncSettingsAccess();
+        return;
+      }
+      document.body.classList.add('settings-open');
+      syncSettingsAccess();
+      refreshAdminUsers();
+      refreshActivityPanel();
+    }
+
+    function closeSettingsPage() {
+      document.body.classList.remove('settings-open');
+      syncSettingsAccess();
+    }
+
+    window.openSettingsPage = openSettingsPage;
+    window.closeSettingsPage = closeSettingsPage;
+
     function enterApp() {
-      document.body.classList.remove('login-bg');
+      document.body.classList.remove('login-bg', 'settings-open');
       document.body.classList.add('app-bg');
       if (sessionRole === 'admin') document.body.classList.add('is-admin');
       else document.body.classList.remove('is-admin');
       const login = document.getElementById('loginSection');
       if (login) login.style.display = 'none';
+      syncSettingsAccess();
       if (sessionRole === 'admin') {
         refreshAdminUsers();
         refreshActivityPanel();
