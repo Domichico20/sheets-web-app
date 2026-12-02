@@ -247,6 +247,136 @@
       padding: 4px 0 8px;
     }
 
+    /* Admin-only Settings and Activity. Hidden for everyone else, so the rest of the layout stays the same. */
+    .admin-only-panel {
+      display: none;
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto 20px;
+      padding: 16px 18px 14px;
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 20px rgba(15, 23, 42, 0.07);
+    }
+
+    body.app-bg.is-admin .admin-only-panel {
+      display: block;
+    }
+
+    .admin-only-panel h3 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--app-text);
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .admin-user-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .admin-user-form input,
+    .admin-user-row input[type="password"] {
+      padding: 10px 12px;
+      border: 1px solid #d6d6d6;
+      border-radius: 12px;
+      font-size: 1rem;
+      min-height: 44px;
+      background: #fff;
+      color: var(--app-text);
+    }
+
+    .admin-user-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .admin-user-row:last-child {
+      border-bottom: none;
+    }
+
+    .admin-user-name {
+      font-weight: 600;
+      min-width: 8rem;
+      color: var(--app-text);
+    }
+
+    .admin-user-role {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--app-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .admin-pass-mask {
+      color: var(--app-muted);
+      letter-spacing: 0.14em;
+      min-width: 5.5rem;
+      font-weight: 600;
+    }
+
+    .admin-mini-btn {
+      flex-shrink: 0;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--app-radius);
+      background: #f8fafc;
+      color: #334155;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .admin-mini-btn:hover {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    .admin-mini-btn.admin-add {
+      background-color: var(--app-primary-dark);
+      border-color: var(--app-primary-dark);
+      color: #fff;
+    }
+
+    .admin-mini-btn.admin-add:hover {
+      background-color: var(--app-primary);
+    }
+
+    .admin-mini-btn.admin-save {
+      background-color: var(--app-primary-hover);
+      border-color: var(--app-primary-hover);
+      color: #fff;
+    }
+
+    .admin-mini-btn.admin-delete {
+      background-color: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+
+    .activity-line {
+      padding: 10px 0;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.9rem;
+      color: var(--app-text);
+      line-height: 1.45;
+    }
+
+    .activity-line:last-child {
+      border-bottom: none;
+    }
+
     @media (max-width: 640px) {
       .exp-item {
         flex-direction: column;
@@ -2009,6 +2139,28 @@
       box-sizing: border-box;
     }
     .reminder-modal .field input[readonly] { background: #f5f5f5; color: #333; }
+    .reminder-modal .field input[type="checkbox"] {
+      width: auto;
+      min-height: 0;
+      padding: 0;
+      margin: 0;
+    }
+    .reminder-modal .reminder-recur-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .reminder-modal .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d6d6d6;
+      border-radius: 10px;
+      font-size: 16px;
+      min-height: 48px;
+      background: #fff;
+      box-sizing: border-box;
+    }
     .reminder-modal .field textarea {
       width: 100%;
       padding: 10px 12px;
@@ -2287,7 +2439,13 @@
       </h1>
 
       <div class="inputbox">
-        <input type="password" id="appPassword" placeholder=" "
+        <input type="text" id="appUsername" placeholder=" " autocomplete="username"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();checkPassword();}">
+        <label for="appUsername">Username</label>
+      </div>
+
+      <div class="inputbox">
+        <input type="password" id="appPassword" placeholder=" " autocomplete="current-password"
           onkeydown="if(event.key==='Enter'){event.preventDefault();checkPassword();}">
         <label for="appPassword">Enter Password</label>
       </div>
@@ -2311,8 +2469,23 @@
     </div>
 
     <div id="expirationsPanel" class="expirations-panel rpc-card">
-      <h3>Upcoming Expirations <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(next 7 days · Remove hides this expiration only)</span></h3>
+      <h3>Upcoming Expirations <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(includes past dates · stays until you change the date or remove it)</span></h3>
       <div id="expirationsList" class="expirations-list"></div>
+    </div>
+
+    <div id="adminSettingsPanel" class="admin-only-panel">
+      <h3>Settings <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · passwords stay hidden)</span></h3>
+      <div class="admin-user-form">
+        <input type="text" id="newAppUsername" placeholder="Username" autocomplete="off">
+        <input type="password" id="newAppUserPassword" placeholder="Password" autocomplete="new-password">
+        <button type="button" class="admin-mini-btn admin-add" onclick="adminAddUser()">Add User</button>
+      </div>
+      <div id="adminUserList" class="expirations-list"></div>
+    </div>
+
+    <div id="adminActivityPanel" class="admin-only-panel">
+      <h3>Activity <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · records cannot be edited or deleted)</span></h3>
+      <div id="activityLogList" class="expirations-list"></div>
     </div>
 
     <form id="searchForm" onsubmit="event.preventDefault(); searchData();">
@@ -2448,6 +2621,16 @@
       <div class="field">
         <label>Due date & time (optional)</label>
         <input type="datetime-local" id="reminderDue">
+      </div>
+      <div class="field">
+        <label class="reminder-recur-label">
+          <input type="checkbox" id="reminderRecurring" onchange="onReminderRecurringToggle()">
+          Repeat every month
+        </label>
+      </div>
+      <div class="field" id="reminderRecurDayWrap" style="display:none;">
+        <label for="reminderRecurDay">Day of each month</label>
+        <select id="reminderRecurDay"></select>
       </div>
       <div class="user-reminders" id="userRemindersList"></div>
       <div class="actions">
@@ -2647,6 +2830,7 @@
     let currentTablePage = 0;
     let currentTableRecords = [];
     const scriptURL = 'https://script.google.com/macros/s/AKfycbzB8lRPMU0nZRSoU6CoRL_fcYstdq9pWPeZKdwuSp6O0QSsa95Oh49UnfV6uB9wt9w/exec';
+    const APP_GATE_PASSWORD = 'Google#2020';
     const sheetId = '1IR2TT4isrhET-3krSHV1BC8mE6xAhy0MEnR0h5-xBzs';
     const apiKey = 'AIzaSyC5rmJA1nl0LRhbGe-TsZwOSBfP97SzsHk';
     const range = 'data!A1:I3000';
@@ -2746,6 +2930,13 @@
     }
 
     let sessionPassword = "";
+    let sessionUser = "";
+    let sessionRole = "";
+    let sessionToken = "";
+    let usersMode = "local";
+    let adminUserCache = [];
+    const LOCAL_USERS_KEY = "contactsManagerAppUsers";
+    const LOCAL_ACTIVITY_KEY = "contactsManagerActivityLog";
     let selectedRowIndex = null;   // 1-based sheet row
     let selectedRawNotes = '';
     let existingUsernames = [];
@@ -2785,6 +2976,7 @@
           if (lastChange.data && selectedRowIndex) {
             restoreRowData(lastChange.data);
             selectedRawNotes = lastChange.data.notes || '';
+            logActivity('restored row data for ' + contactLabel(lastChange.data.username, selectedRowIndex));
             alert('Row data restored');
           } else {
             alert('Select a row first to restore.');
@@ -2875,20 +3067,461 @@
       if (btn) btn.disabled = !!on;
     }
 
-    /* ---------- Login ---------- */
-    function checkPassword() {
-      const pass = document.getElementById('appPassword').value.trim();
-      if (pass === 'Google#2020') {
-        sessionPassword = pass;
-        document.body.classList.remove('login-bg');
-        document.body.classList.add('app-bg');
-        document.getElementById('loginSection').style.display = 'none';
-        loadData();
-      } else {
-        alert('Incorrect password');
+    /* ---------- Login, admin users, and activity ---------- */
+    function parseScriptJson(text) {
+      const t = String(text || '').trim();
+      if (/unknown action/i.test(t)) return { ok: false, unknown: true, error: t };
+      try {
+        const data = JSON.parse(t);
+        return data && typeof data === 'object' ? data : { ok: false, error: t || 'Request failed' };
+      } catch (e) {
+        return { ok: false, error: t || 'Request failed' };
       }
     }
-    window.checkPassword = checkPassword; // keep inline onclick working
+
+    function formatActivityStamp(d) {
+      const datePart = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Chicago', month: 'long', day: 'numeric', year: 'numeric'
+      }).format(d);
+      const timePart = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', hour12: true
+      }).format(d);
+      return datePart + ', at ' + timePart;
+    }
+
+    function contactLabel(name, row) {
+      const who = String(name || '').trim() || 'contact';
+      const rowNum = Number(row);
+      if (Number.isFinite(rowNum) && rowNum > 0) return who + ' (row ' + rowNum + ')';
+      return who;
+    }
+
+    function randomSalt() {
+      if (window.crypto && crypto.getRandomValues) {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      return String(Date.now()) + Math.random().toString(16).slice(2);
+    }
+
+    async function hashAppPassword(password, salt) {
+      const raw = String(salt) + ':' + String(password);
+      if (window.crypto && crypto.subtle && window.TextEncoder) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 0;
+      for (let i = 0; i < raw.length; i++) h = Math.imul(31, h) + raw.charCodeAt(i) | 0;
+      return 'f' + (h >>> 0).toString(16);
+    }
+
+    function getLocalUsers() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalUsers(list) {
+      localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(list));
+    }
+
+    function localUserView() {
+      const stored = getLocalUsers();
+      const list = stored.map(u => ({
+        username: u.username,
+        role: u.role === 'admin' ? 'admin' : 'user'
+      }));
+      if (!list.some(u => u.role === 'admin')) list.unshift({ username: 'Admin', role: 'admin' });
+      return list;
+    }
+
+    async function localAuthenticate(typedUser, pass) {
+      const name = String(typedUser || '').trim();
+      const users = getLocalUsers();
+      if (!name || name.toLowerCase() === 'admin') {
+        const admin = users.find(u => u.role === 'admin');
+        if (admin && admin.hash && admin.salt) {
+          const hash = await hashAppPassword(pass, admin.salt);
+          if (hash === admin.hash) return { username: admin.username || 'Admin', role: 'admin' };
+          return null;
+        }
+        if (pass === APP_GATE_PASSWORD) return { username: 'Admin', role: 'admin' };
+        return null;
+      }
+      const user = users.find(u => String(u.username || '').toLowerCase() === name.toLowerCase());
+      if (!user || !user.hash || !user.salt) return null;
+      const hash = await hashAppPassword(pass, user.salt);
+      if (hash !== user.hash) return null;
+      return { username: user.username, role: user.role === 'admin' ? 'admin' : 'user' };
+    }
+
+    function getLocalActivity() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_ACTIVITY_KEY) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function appendLocalActivity(detail) {
+      const phrase = String(detail || '').replace(/\s+/g, ' ').trim();
+      if (!phrase) return;
+      const actor = sessionUser || 'Unknown';
+      const sentence = actor + ' ' + phrase + ' on ' + formatActivityStamp(new Date()) + '.';
+      const list = getLocalActivity();
+      list.push(sentence);
+      while (list.length > 500) list.shift();
+      localStorage.setItem(LOCAL_ACTIVITY_KEY, JSON.stringify(list));
+    }
+
+    function logActivity(detail) {
+      const phrase = String(detail || '').replace(/\s+/g, ' ').trim();
+      if (!phrase || !sessionUser) return;
+      if (usersMode === 'server' && sessionToken) {
+        fetch(scriptURL, {
+          method: 'POST',
+          body: new URLSearchParams({
+            action: 'log',
+            password: sessionPassword || APP_GATE_PASSWORD,
+            token: sessionToken,
+            detail: phrase
+          })
+        }).then(r => r.text()).then(() => {
+          if (sessionRole === 'admin') refreshActivityPanel();
+        }).catch(() => {});
+        return;
+      }
+      appendLocalActivity(phrase);
+      if (sessionRole === 'admin') refreshActivityPanel();
+    }
+
+    function enterApp() {
+      document.body.classList.remove('login-bg');
+      document.body.classList.add('app-bg');
+      if (sessionRole === 'admin') document.body.classList.add('is-admin');
+      else document.body.classList.remove('is-admin');
+      const login = document.getElementById('loginSection');
+      if (login) login.style.display = 'none';
+      if (sessionRole === 'admin') {
+        refreshAdminUsers();
+        refreshActivityPanel();
+      }
+      loadData();
+    }
+
+    function startLocalSession(user) {
+      usersMode = 'local';
+      sessionUser = user.username;
+      sessionRole = user.role;
+      sessionToken = '';
+      sessionPassword = APP_GATE_PASSWORD;
+      appendLocalActivity('logged in');
+      enterApp();
+    }
+
+    async function checkPassword() {
+      const userField = document.getElementById('appUsername');
+      const passField = document.getElementById('appPassword');
+      const typedUser = userField ? userField.value.trim() : '';
+      const pass = passField ? passField.value.trim() : '';
+      if (!pass) {
+        alert('Incorrect password');
+        return;
+      }
+      const loginName = typedUser || 'Admin';
+      const btn = document.querySelector('#loginSection .unlock-btn');
+      if (btn) btn.disabled = true;
+      try {
+        let text = '';
+        try {
+          const res = await fetch(scriptURL, {
+            method: 'POST',
+            body: new URLSearchParams({
+              action: 'login',
+              password: APP_GATE_PASSWORD,
+              username: loginName,
+              userPassword: pass
+            })
+          });
+          text = await res.text();
+        } catch (netErr) {
+          const local = await localAuthenticate(typedUser, pass);
+          if (!local) {
+            alert('Incorrect username or password');
+            return;
+          }
+          startLocalSession(local);
+          return;
+        }
+
+        if (/unknown action/i.test(text)) {
+          const local = await localAuthenticate(typedUser, pass);
+          if (!local) {
+            alert('Incorrect username or password');
+            return;
+          }
+          startLocalSession(local);
+          return;
+        }
+
+        if (/^unauthorized$/i.test(text.trim())) {
+          const local = await localAuthenticate(typedUser, pass);
+          if (local) {
+            startLocalSession(local);
+            return;
+          }
+          alert('Google Apps Script returned Unauthorized.\n\nIn Apps Script, APP_PASSWORD must match the unlock password (Google#2020). Deploy a new version after updating Code.gs.');
+          return;
+        }
+
+        const data = parseScriptJson(text);
+        if (!data.ok || !data.token) {
+          alert(data.error || 'Incorrect username or password');
+          return;
+        }
+        usersMode = 'server';
+        sessionUser = data.username || loginName;
+        sessionRole = data.role === 'admin' ? 'admin' : 'user';
+        sessionToken = data.token;
+        sessionPassword = APP_GATE_PASSWORD;
+        enterApp();
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+    window.checkPassword = checkPassword;
+
+    function localAdminNotice() {
+      if (usersMode === 'server' && sessionToken) return '';
+      return '<p class="exp-empty">Saved on this browser only until Apps Script is updated and redeployed. After that, users and the activity log are shared.</p>';
+    }
+
+    function renderAdminUsers(users) {
+      const list = document.getElementById('adminUserList');
+      if (!list) return;
+      adminUserCache = Array.isArray(users) ? users : [];
+      if (!adminUserCache.length) {
+        list.innerHTML = localAdminNotice() + '<p class="exp-empty">No users yet.</p>';
+        return;
+      }
+      list.innerHTML = localAdminNotice() + adminUserCache.map((user, i) => {
+        const role = user.role === 'admin' ? 'Admin' : 'User';
+        const deleteBtn = user.role === 'admin'
+          ? ''
+          : '<button type="button" class="admin-mini-btn admin-delete" onclick="adminDeleteUser(' + i + ')">Delete</button>';
+        return (
+          '<div class="admin-user-row">' +
+          '<span class="admin-user-name">' + escapeHTML(user.username || '') + '</span>' +
+          '<span class="admin-user-role">' + role + '</span>' +
+          '<span class="admin-pass-mask" title="Password is hidden">••••••••</span>' +
+          '<input type="password" id="adminPw' + i + '" placeholder="New password" autocomplete="new-password">' +
+          '<button type="button" class="admin-mini-btn admin-save" onclick="adminSetPassword(' + i + ')">Change Password</button>' +
+          deleteBtn +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    async function refreshAdminUsers() {
+      const list = document.getElementById('adminUserList');
+      if (!list || sessionRole !== 'admin') return;
+      if (usersMode !== 'server' || !sessionToken) {
+        renderAdminUsers(localUserView());
+        return;
+      }
+      try {
+        const res = await fetch(scriptURL, {
+          method: 'POST',
+          body: new URLSearchParams({
+            action: 'listusers',
+            password: sessionPassword || APP_GATE_PASSWORD,
+            token: sessionToken
+          })
+        });
+        const data = parseScriptJson(await res.text());
+        if (!data.ok) {
+          list.innerHTML = '<p class="exp-empty">' + escapeHTML(data.error || 'Could not load users.') + '</p>';
+          return;
+        }
+        renderAdminUsers(data.users || []);
+      } catch (err) {
+        list.innerHTML = '<p class="exp-empty">Could not load users.</p>';
+      }
+    }
+
+    function renderActivityEntries(entries) {
+      const list = document.getElementById('activityLogList');
+      if (!list) return;
+      const lines = Array.isArray(entries) ? entries.filter(Boolean) : [];
+      if (!lines.length) {
+        list.innerHTML = localAdminNotice() + '<p class="exp-empty">No activity yet.</p>';
+        return;
+      }
+      list.innerHTML = localAdminNotice() + lines.map(line => '<div class="activity-line">' + escapeHTML(line) + '</div>').join('');
+    }
+
+    async function refreshActivityPanel() {
+      const list = document.getElementById('activityLogList');
+      if (!list || sessionRole !== 'admin') return;
+      if (usersMode !== 'server' || !sessionToken) {
+        renderActivityEntries(getLocalActivity().slice().reverse());
+        return;
+      }
+      try {
+        const res = await fetch(scriptURL, {
+          method: 'POST',
+          body: new URLSearchParams({
+            action: 'listactivity',
+            password: sessionPassword || APP_GATE_PASSWORD,
+            token: sessionToken
+          })
+        });
+        const data = parseScriptJson(await res.text());
+        if (!data.ok) {
+          list.innerHTML = '<p class="exp-empty">' + escapeHTML(data.error || 'Could not load activity.') + '</p>';
+          return;
+        }
+        renderActivityEntries(data.entries || []);
+      } catch (err) {
+        list.innerHTML = '<p class="exp-empty">Could not load activity.</p>';
+      }
+    }
+
+    async function adminAddUser() {
+      if (sessionRole !== 'admin') return;
+      const nameEl = document.getElementById('newAppUsername');
+      const passEl = document.getElementById('newAppUserPassword');
+      const username = nameEl ? nameEl.value.trim() : '';
+      const password = passEl ? passEl.value : '';
+      if (!username) { alert('Username is required.'); return; }
+      if (!password) { alert('Password is required.'); return; }
+      if (username.toLowerCase() === 'admin') { alert('That username is reserved.'); return; }
+
+      if (usersMode === 'server' && sessionToken) {
+        try {
+          const res = await fetch(scriptURL, {
+            method: 'POST',
+            body: new URLSearchParams({
+              action: 'adduser',
+              password: sessionPassword || APP_GATE_PASSWORD,
+              token: sessionToken,
+              username: username,
+              userPassword: password
+            })
+          });
+          const data = parseScriptJson(await res.text());
+          if (!data.ok) { alert(data.error || 'Could not add user.'); return; }
+        } catch (err) {
+          alert('Could not add user.');
+          return;
+        }
+      } else {
+        const users = getLocalUsers();
+        if (users.some(u => String(u.username || '').toLowerCase() === username.toLowerCase())) {
+          alert('That username already exists.');
+          return;
+        }
+        const salt = randomSalt();
+        users.push({
+          username: username,
+          salt: salt,
+          hash: await hashAppPassword(password, salt),
+          role: 'user'
+        });
+        saveLocalUsers(users);
+        appendLocalActivity('added user ' + username);
+      }
+      if (nameEl) nameEl.value = '';
+      if (passEl) passEl.value = '';
+      refreshAdminUsers();
+      if (sessionRole === 'admin' && usersMode === 'server') refreshActivityPanel();
+      else if (sessionRole === 'admin') refreshActivityPanel();
+    }
+
+    async function adminDeleteUser(index) {
+      if (sessionRole !== 'admin') return;
+      const user = adminUserCache[index];
+      if (!user) return;
+      if (user.role === 'admin') { alert('The Admin account cannot be deleted.'); return; }
+      if (!confirm('Delete user ' + user.username + '?')) return;
+
+      if (usersMode === 'server' && sessionToken) {
+        try {
+          const res = await fetch(scriptURL, {
+            method: 'POST',
+            body: new URLSearchParams({
+              action: 'deleteuser',
+              password: sessionPassword || APP_GATE_PASSWORD,
+              token: sessionToken,
+              username: user.username
+            })
+          });
+          const data = parseScriptJson(await res.text());
+          if (!data.ok) { alert(data.error || 'Could not delete user.'); return; }
+        } catch (err) {
+          alert('Could not delete user.');
+          return;
+        }
+      } else {
+        const users = getLocalUsers().filter(u => String(u.username || '').toLowerCase() !== String(user.username).toLowerCase());
+        saveLocalUsers(users);
+        appendLocalActivity('deleted user ' + user.username);
+      }
+      refreshAdminUsers();
+      refreshActivityPanel();
+    }
+
+    async function adminSetPassword(index) {
+      if (sessionRole !== 'admin') return;
+      const user = adminUserCache[index];
+      if (!user) return;
+      const input = document.getElementById('adminPw' + index);
+      const password = input ? input.value : '';
+      if (!password) { alert('Enter a new password.'); return; }
+
+      if (usersMode === 'server' && sessionToken) {
+        try {
+          const res = await fetch(scriptURL, {
+            method: 'POST',
+            body: new URLSearchParams({
+              action: 'setpassword',
+              password: sessionPassword || APP_GATE_PASSWORD,
+              token: sessionToken,
+              username: user.username,
+              userPassword: password
+            })
+          });
+          const data = parseScriptJson(await res.text());
+          if (!data.ok) { alert(data.error || 'Could not change password.'); return; }
+        } catch (err) {
+          alert('Could not change password.');
+          return;
+        }
+      } else {
+        const users = getLocalUsers();
+        let record = users.find(u => String(u.username || '').toLowerCase() === String(user.username).toLowerCase());
+        if (!record) {
+          record = { username: user.username, role: user.role === 'admin' ? 'admin' : 'user' };
+          users.push(record);
+        }
+        record.salt = randomSalt();
+        record.hash = await hashAppPassword(password, record.salt);
+        saveLocalUsers(users);
+        appendLocalActivity('changed the password for ' + user.username);
+      }
+      if (input) input.value = '';
+      refreshAdminUsers();
+      refreshActivityPanel();
+    }
+
+    window.adminAddUser = adminAddUser;
+    window.adminDeleteUser = adminDeleteUser;
+    window.adminSetPassword = adminSetPassword;
 
     /* ---------- Helpers (formatting + search) ---------- */
     const TS_REGEX = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s\d{1,2},\s\d{4},?\s\d{2}:\d{2}\s(?:AM|PM)/;
@@ -3277,9 +3910,9 @@ function isExpirationInUpcomingWindow(cell) {
   const expDayStart = expirationLocalDayStart(cell);
   if (isNaN(expDayStart)) return false;
   const today = new Date();
-  const windowStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const lastDayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7).getTime();
-  return expDayStart >= windowStart && expDayStart <= lastDayStart;
+  /* Past dates stay on the list. Only dates more than 7 days ahead are excluded. */
+  return expDayStart <= lastDayStart;
 }
 
 function getExpPanelDismissals() {
@@ -3336,8 +3969,10 @@ function removeExpirationFromPanel(sheetRow) {
   if (!Number.isFinite(rowNum) || rowNum <= 0) return;
   if (!confirm('Remove this contact from Upcoming Expirations?\n\nThe row stays in your main table.')) return;
   const rec = allRecords.find(r => r.sheetRow === rowNum);
-  const expCell = rec ? normalizeSheetRow(rec.row)[COL_EXPIRATION] : '';
+  const row = rec ? normalizeSheetRow(rec.row) : [];
+  const expCell = row[COL_EXPIRATION] || '';
   addExpPanelDismissal(rowNum, expCell);
+  logActivity('removed ' + contactLabel(row[0], rowNum) + ' from Upcoming Expirations');
   renderUpcomingExpirations();
 }
 
@@ -3380,6 +4015,7 @@ function searchFromExpirationPanel(sheetRow) {
   const row = normalizeSheetRow(rec.row);
   const query = searchQueryForRecord(row);
   if (domCache.searchQuery && query) domCache.searchQuery.value = query;
+  logActivity('opened ' + contactLabel(row[0], rowNum) + ' from Upcoming Expirations');
 
   renderTablePage([rec]);
   setTimeout(function () { selectTableRowBySheetRow(rowNum); }, 0);
@@ -3414,7 +4050,7 @@ function renderUpcomingExpirations() {
   });
   items.sort((a, b) => a.expMs - b.expMs);
   if (!items.length) {
-    list.innerHTML = '<p class="exp-empty">No contacts expiring in the next 7 days. Add an expiration date within the next week to see them here.</p>';
+    list.innerHTML = '<p class="exp-empty">No expirations to show. Dates in the past stay here until you change the expiration date or remove the item. Dates more than 7 days away appear when they get closer.</p>';
     return;
   }
   list.innerHTML = items.map(it => {
@@ -3456,6 +4092,7 @@ function searchData() {
     renderTablePage(allRecords); 
     return; 
   }
+  logActivity('searched for "' + raw + '"');
 
   // Pre-compile regex patterns for better performance
   const qDigits = (raw.match(/\d/g) || []).join('');
@@ -3533,6 +4170,8 @@ window.debouncedSearch = debouncedSearch;
           notes: domCache.notes ? domCache.notes.value : ''
         };
         saveUndoState('delete', currentData);
+        const deletedName = currentData.username;
+        const deletedRow = selectedRowIndex;
 
         setBusy('.delete-btn', true);
         fetch(scriptURL, {
@@ -3540,7 +4179,13 @@ window.debouncedSearch = debouncedSearch;
           body: new URLSearchParams({ action: 'delete', password: sessionPassword, row: selectedRowIndex })
         })
           .then(res => res.text())
-          .then(() => { selectedRowIndex = null; loadData(); })
+          .then(text => {
+            if (/^OK$/i.test(String(text || '').trim())) {
+              logActivity('deleted ' + contactLabel(deletedName, deletedRow));
+            }
+            selectedRowIndex = null;
+            loadData();
+          })
           .catch(err => alert('Delete failed: ' + err))
           .finally(() => setBusy('.delete-btn', false));
       }
@@ -3724,10 +4369,13 @@ window.debouncedSearch = debouncedSearch;
   // ✅ Post the edit, then refresh THIS row from Google Sheets (server truth),
   // ✅ mark it as latest change, resort, and re-render.
   const savedExp = formExpirationValue();
+  const editedName = domCache.username ? domCache.username.value.trim() : '';
+  const editedRow = selectedRowIndex;
   fetch(scriptURL, { method: 'POST', body: params })
     .then(r => r.text())
     .then(text => {
       assertAppsScriptOk(text);
+      logActivity('updated ' + contactLabel(editedName, editedRow));
       return applyRowEditFromServer(savedExp);
     })
     .then(() => verifyExpirationSavedToSheet(selectedRowIndex, savedExp))
@@ -3791,6 +4439,7 @@ window.debouncedSearch = debouncedSearch;
               }
               if (foundIndex === -1) {
                 // Fallback: full reload if we can't find it for any reason.
+                logActivity('added ' + contactLabel(username));
                 loadData();
                 clearForm();
                 return null;
@@ -3818,6 +4467,7 @@ window.debouncedSearch = debouncedSearch;
                 renderTablePage(allRecords, false);
                 syncUpcomingExpPanelAfterExpirationChange(sheetRow, savedExpiration);
                 verifyExpirationSavedToSheet(sheetRow, savedExpiration);
+                logActivity('added ' + contactLabel(username, sheetRow));
 
                 clearForm();
                 return null;
@@ -3867,6 +4517,7 @@ window.debouncedSearch = debouncedSearch;
     .then(r => r.text())
     .then(() => {
       alert('Critical alert saved.');
+      logActivity('added a critical alert on ' + contactLabel(domCache.username ? domCache.username.value.trim() : '', selectedRowIndex));
 
       // Update our in-memory state + row UI
       selectedRawNotes = combined;
@@ -3938,6 +4589,7 @@ window.addCriticalAlert = addCriticalAlert;
           .then(r => r.text())
           .then(() => {
             alert('Critical alert removed successfully.');
+            logActivity('removed a critical alert from ' + contactLabel(domCache.username ? domCache.username.value.trim() : '', selectedRowIndex));
             
             // Update local cache and UI
             selectedRawNotes = cleaned;
@@ -4015,14 +4667,18 @@ window.addCriticalAlert = addCriticalAlert;
             id: r.id,
             text: r.text || 'Reminder',
             due: Number(r.due),
-            username: r.username || ''
+            username: r.username || '',
+            recurring: !!r.recurring,
+            recurDay: r.recurDay || null
           });
         } else if (r.text && String(r.text).trim()) {
           merged.push({
             id: r.id,
             text: r.text,
             due: null,
-            username: r.username || ''
+            username: r.username || '',
+            recurring: !!r.recurring,
+            recurDay: r.recurDay || null
           });
         }
       });
@@ -4032,7 +4688,11 @@ window.addCriticalAlert = addCriticalAlert;
       const minDue = horizonStart.getTime();
       const maxDue = minDue + 86400000 * 420;
 
-      const withDue = merged.filter(x => x.due != null && !isNaN(x.due) && x.due >= minDue && x.due <= maxDue);
+      const withDue = merged.filter(x => {
+        if (x.due == null || isNaN(x.due) || x.due > maxDue) return false;
+        if (x.recurring) return true;
+        return x.due >= minDue;
+      });
       const noDue = merged.filter(x => x.due == null || isNaN(x.due));
       withDue.sort((a, b) => a.due - b.due);
       noDue.sort((a, b) => String(a.text || '').localeCompare(String(b.text || '')));
@@ -4050,6 +4710,23 @@ window.addCriticalAlert = addCriticalAlert;
       withDue.forEach(item => {
         const d = new Date(item.due);
         if (d.getFullYear() === y && d.getMonth() === mo) daySet.add(d.getDate());
+      });
+      stored.forEach(function (r) {
+        if (!r || r.completed || !r.recurring) return;
+        const dayNum = Number(r.recurDay);
+        if (!dayNum) return;
+        const cycle = Number(r.cycleDue || r.due);
+        if (!cycle || isNaN(cycle)) return;
+        const c = new Date(cycle);
+        const viewIndex = y * 12 + mo;
+        const cycleIndex = c.getFullYear() * 12 + c.getMonth();
+        if (viewIndex < cycleIndex) return;
+        if (viewIndex === cycleIndex) {
+          daySet.add(c.getDate());
+          return;
+        }
+        const dim = new Date(y, mo + 1, 0).getDate();
+        daySet.add(Math.min(dayNum, dim));
       });
 
       let calHtml = '<div class="rpc-cal-head">';
@@ -4104,16 +4781,21 @@ window.addCriticalAlert = addCriticalAlert;
           const shortDate = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
           const timeStr = dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
           meta = shortDate + ' · ' + timeStr + (user ? ' · ' + user : '');
+          if (r.recurring) {
+            const dayNum = Number(r.recurDay) || dt.getDate();
+            meta += ' · Monthly on day ' + dayNum;
+          }
         } else {
           meta = (user ? user + ' · ' : '') + 'No due date — use Edit to set one';
         }
         const rid = Number(r.id);
+        const doneTitle = r.recurring ? ' title="Complete this month only"' : '';
         return (
           '<div class="reminder-preview-item">' +
           '<div class="rv-body"><div class="rv-title">' + title + '</div><div class="rv-meta">' + meta + '</div></div>' +
           '<div class="rv-actions">' +
           '<button type="button" class="rv-btn-edit" onclick="editReminderFromPreview(' + rid + ')">Edit</button>' +
-          '<button type="button" class="rv-btn-done" onclick="completeReminderFromPreview(' + rid + ')">Done</button>' +
+          '<button type="button" class="rv-btn-done"' + doneTitle + ' onclick="completeReminderFromPreview(' + rid + ')">Done</button>' +
           '</div></div>'
         );
       }).join('');
@@ -4137,6 +4819,101 @@ window.addCriticalAlert = addCriticalAlert;
       return y + '-' + m + '-' + day + 'T' + h + ':' + min;
     }
 
+    function ensureRecurDayOptions() {
+      const sel = document.getElementById('reminderRecurDay');
+      if (!sel || sel.options.length) return;
+      for (let d = 1; d <= 31; d++) {
+        const opt = document.createElement('option');
+        opt.value = String(d);
+        opt.textContent = String(d);
+        sel.appendChild(opt);
+      }
+    }
+
+    function setReminderRecurringUI(on, day) {
+      ensureRecurDayOptions();
+      const box = document.getElementById('reminderRecurring');
+      const wrap = document.getElementById('reminderRecurDayWrap');
+      const sel = document.getElementById('reminderRecurDay');
+      if (box) box.checked = !!on;
+      if (wrap) wrap.style.display = on ? 'block' : 'none';
+      if (sel) {
+        const n = Number(day);
+        if (n >= 1 && n <= 31) sel.value = String(n);
+      }
+    }
+
+    function onReminderRecurringToggle() {
+      const box = document.getElementById('reminderRecurring');
+      const on = !!(box && box.checked);
+      let day = new Date().getDate();
+      const dueVal = (document.getElementById('reminderDue') || {}).value;
+      if (dueVal) {
+        const d = new Date(dueVal);
+        if (!isNaN(d.getTime())) day = d.getDate();
+      }
+      setReminderRecurringUI(on, day);
+    }
+    window.onReminderRecurringToggle = onReminderRecurringToggle;
+
+    function nextMonthStamp(fromMs, day, hour, minute) {
+      const base = new Date(fromMs);
+      let y = base.getFullYear();
+      let m = base.getMonth() + 1;
+      if (m > 11) { m = 0; y += 1; }
+      const dim = new Date(y, m + 1, 0).getDate();
+      const d = Math.min(Math.max(1, Number(day) || 1), dim);
+      return new Date(y, m, d, hour, minute, 0, 0).getTime();
+    }
+
+    function buildReminderSchedule(dueMs, recurring, recurDay) {
+      if (!recurring) {
+        return { due: dueMs, recurring: false, recurDay: null, recurHour: null, recurMinute: null, cycleDue: null };
+      }
+      const day = Number(recurDay) || (dueMs ? new Date(dueMs).getDate() : new Date().getDate());
+      const base = dueMs ? new Date(dueMs) : new Date();
+      const hour = dueMs ? base.getHours() : 9;
+      const minute = dueMs ? base.getMinutes() : 0;
+      const dim = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+      const clamped = Math.min(day, dim);
+      let scheduled = new Date(base.getFullYear(), base.getMonth(), clamped, hour, minute, 0, 0);
+      if (!dueMs && scheduled.getTime() < Date.now()) {
+        scheduled = new Date(nextMonthStamp(scheduled.getTime(), day, hour, minute));
+      }
+      return {
+        due: scheduled.getTime(),
+        recurring: true,
+        recurDay: day,
+        recurHour: hour,
+        recurMinute: minute,
+        cycleDue: scheduled.getTime()
+      };
+    }
+
+    function advanceRecurringReminder(r) {
+      const from = r.cycleDue || r.due || Date.now();
+      const base = new Date(from);
+      const day = Number(r.recurDay) || base.getDate();
+      const hour = Number.isFinite(Number(r.recurHour)) ? Number(r.recurHour) : base.getHours();
+      const minute = Number.isFinite(Number(r.recurMinute)) ? Number(r.recurMinute) : base.getMinutes();
+      const next = nextMonthStamp(from, day, hour, minute);
+      r.recurring = true;
+      r.recurDay = day;
+      r.recurHour = hour;
+      r.recurMinute = minute;
+      r.cycleDue = next;
+      r.due = next;
+      r.completed = false;
+      r.alertShown = false;
+      return next;
+    }
+
+    function formatReminderWhen(ms) {
+      return new Date(ms).toLocaleString('en-US', {
+        month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'
+      });
+    }
+
     function editReminderFromPreview(id) {
       const rid = Number(id);
       const r = reminders.find(x => x.id === rid);
@@ -4149,6 +4926,7 @@ window.addCriticalAlert = addCriticalAlert;
       if (userInput) userInput.value = r.username || '';
       if (textInput) textInput.value = r.text || '';
       if (dueInput) dueInput.value = dueToDatetimeLocalValue(r.due);
+      setReminderRecurringUI(!!r.recurring, r.recurDay || (r.due ? new Date(r.due).getDate() : new Date().getDate()));
       renderUserReminders(r.username || '');
       const modal = document.getElementById('reminderModal');
       if (modal) modal.classList.add('open');
@@ -4158,9 +4936,19 @@ window.addCriticalAlert = addCriticalAlert;
       const rid = Number(id);
       const idx = reminders.findIndex(x => x.id === rid);
       if (idx === -1) return;
+      const r = reminders[idx];
+      if (r.recurring) {
+        const next = advanceRecurringReminder(r);
+        saveReminders();
+        renderReminderPreview();
+        logActivity("completed this month's reminder for " + (r.username || 'a contact'));
+        alert('Completed for this month. Future months stay active. Next reminder: ' + formatReminderWhen(next) + '.');
+        return;
+      }
       reminders[idx].completed = true;
       saveReminders();
       renderReminderPreview();
+      logActivity('completed a reminder for ' + (r.username || 'a contact'));
     }
 
     function openReminderModal() {
@@ -4185,6 +4973,7 @@ window.addCriticalAlert = addCriticalAlert;
       if (userInput) userInput.value = username;
       if (textInput) textInput.value = '';
       if (dueInput) dueInput.value = '';
+      setReminderRecurringUI(false, new Date().getDate());
       renderUserReminders(username);
       if (modal) modal.classList.add('open');
     }
@@ -4194,6 +4983,7 @@ window.addCriticalAlert = addCriticalAlert;
       if (modal) modal.classList.remove('open');
       editingReminderId = null;
       reminderModalTitle('Add Reminder');
+      setReminderRecurringUI(false, new Date().getDate());
     }
 
     function renderUserReminders(username) {
@@ -4201,6 +4991,7 @@ window.addCriticalAlert = addCriticalAlert;
       if (!list) return;
       const userReminders = reminders.filter(r =>
         (r.username || '').toLowerCase() === (username || '').toLowerCase() &&
+        !r.completed &&
         !r.alertShown
       );
       if (userReminders.length === 0) {
@@ -4208,36 +4999,45 @@ window.addCriticalAlert = addCriticalAlert;
         return;
       }
       list.innerHTML = '<h4>Existing reminders for this user</h4>' +
-        userReminders.map(r => '<span class="reminder-chip">' + escapeHTML(r.text) + (r.due ? ' (' + new Date(r.due).toLocaleDateString() + ')' : '') + '</span>').join('');
+        userReminders.map(r => '<span class="reminder-chip">' + escapeHTML(r.text) + (r.due ? ' (' + new Date(r.due).toLocaleDateString() + ')' : '') + (r.recurring ? ' · monthly' : '') + '</span>').join('');
     }
 
     function saveReminderFromModal() {
       const username = (document.getElementById('reminderUsername') || {}).value || '';
       const text = (document.getElementById('reminderText') || {}).value.trim();
       const dueVal = (document.getElementById('reminderDue') || {}).value;
+      const recurring = !!(document.getElementById('reminderRecurring') && document.getElementById('reminderRecurring').checked);
+      const recurDay = (document.getElementById('reminderRecurDay') || {}).value;
       if (!username) { alert('Username is required.'); return; }
       if (!text) { alert('Enter a reminder.'); return; }
       const due = dueVal ? new Date(dueVal).getTime() : null;
+      const sched = buildReminderSchedule(due, recurring, recurDay);
       if (editingReminderId != null) {
         const idx = reminders.findIndex(x => x.id === editingReminderId);
         if (idx !== -1) {
-          reminders[idx].username = username;
-          reminders[idx].text = text;
-          reminders[idx].due = due;
-          reminders[idx].completed = false;
-          reminders[idx].alertShown = false;
+          const prev = reminders[idx];
+          const wasRecurring = !!prev.recurring;
+          reminders[idx] = Object.assign({}, prev, sched, {
+            username: username,
+            text: text,
+            completed: false,
+            alertShown: false
+          });
+          if (sched.recurring && !wasRecurring) logActivity('turned on a monthly reminder for ' + username);
+          else if (!sched.recurring && wasRecurring) logActivity('turned off a monthly reminder for ' + username);
+          else logActivity('updated a reminder for ' + username);
         }
         editingReminderId = null;
       } else {
-        reminders.push({
+        reminders.push(Object.assign({
           id: Date.now(),
-          username,
-          text,
-          due,
+          username: username,
+          text: text,
           completed: false,
           alertShown: false,
           createdAt: Date.now()
-        });
+        }, sched));
+        logActivity((sched.recurring ? 'created a monthly reminder for ' : 'created a reminder for ') + username);
       }
       saveReminders();
       renderReminderPreview();
@@ -4253,7 +5053,11 @@ window.addCriticalAlert = addCriticalAlert;
       const userEl = document.getElementById('reminderNotifUser');
       const msg = document.getElementById('reminderNotifMsg');
       const overlay = document.getElementById('reminderNotification');
-      if (sub) sub.textContent = 'Due: ' + new Date(reminder.due).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      if (sub) {
+        let dueLine = 'Due: ' + new Date(reminder.due).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        if (reminder.recurring) dueLine += ' · Repeats monthly';
+        sub.textContent = dueLine;
+      }
       if (userEl) {
         userEl.textContent = reminder.username ? 'For: ' + reminder.username : '';
         userEl.style.display = reminder.username ? 'inline-block' : 'none';
@@ -4276,15 +5080,25 @@ window.addCriticalAlert = addCriticalAlert;
         if (idx === -1) { closeReminderNotification(); return; }
         const r = stored[idx];
         const now = Date.now();
+        let completedMonthNote = '';
         if (action === 'done') {
-          stored = stored.filter(x => x.id !== currentReminderId);
+          if (r.recurring) {
+            const next = advanceRecurringReminder(r);
+            logActivity("completed this month's reminder for " + (r.username || 'a contact'));
+            completedMonthNote = 'Completed for this month. Future months stay active. Next reminder: ' + formatReminderWhen(next) + '.';
+          } else {
+            logActivity('completed a reminder for ' + (r.username || 'a contact'));
+            stored = stored.filter(x => x.id !== currentReminderId);
+          }
         } else {
           const mins = { snooze30: 30, snooze60: 60, snooze360: 360, snooze1440: 1440 }[action] || 30;
           r.due = now + mins * 60 * 1000;
           r.alertShown = false;
+          logActivity('snoozed a reminder for ' + (r.username || 'a contact'));
         }
         localStorage.setItem(REMINDER_STORAGE_KEY, JSON.stringify(stored));
         reminders = stored;
+        if (completedMonthNote) alert(completedMonthNote);
       } catch (e) {}
       closeReminderNotification();
       setTimeout(checkRemindersDue, 500);
@@ -4297,7 +5111,7 @@ window.addCriticalAlert = addCriticalAlert;
         if (!Array.isArray(stored)) return;
         if (document.getElementById('reminderNotification') && document.getElementById('reminderNotification').classList.contains('open')) return;
         const now = Date.now();
-        const due = stored.find(r => r.due && !r.alertShown && now >= r.due);
+        const due = stored.find(r => r && !r.completed && r.due && !r.alertShown && now >= r.due);
         if (due) showReminderNotification(due);
       } catch (e) {}
     }
