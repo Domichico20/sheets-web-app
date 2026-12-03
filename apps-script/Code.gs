@@ -10,11 +10,21 @@
  *
  * Column layout (sheet tab "data"):
  * A Username | B Password | C Email | D Phone | E Server/PANEL | F AutoPay | G Notes | H Helper (legacy) | I Expiration
+ *
+ * App users are stored in Script Properties (hashed), not in the spreadsheet.
+ * The ActivityLog sheet is append-only. The web app has no edit or delete for it.
+ * The first admin is username "Admin" with password DEFAULT_ADMIN_PASSWORD
+ * (the same unlock password already used by the web app) until an admin changes it.
  */
 
 const SHEET_NAME = 'data';
-/** Must match the password you enter in the web app unlock screen. */
+const ACTIVITY_SHEET_NAME = 'ActivityLog';
+const USERS_PROP = 'APP_USERS_V1';
+/** Must match the password the web app sends as the script gate (index.html APP_GATE_PASSWORD). */
 const APP_PASSWORD = 'REPLACE_WITH_YOUR_APP_PASSWORD';
+/** Initial Admin account password. Matches the existing unlock password in index.html. */
+const DEFAULT_ADMIN_PASSWORD = 'Google#2020';
+const ACTIVITY_TZ = 'America/Chicago';
 
 function doPost(e) {
   try {
@@ -24,6 +34,18 @@ function doPost(e) {
     }
 
     const action = String(p.action || '').toLowerCase();
+
+    if (action === 'login') return jsonOut(loginUser_(p));
+    if (action === 'listusers') return jsonOut(listUsers_(p));
+    if (action === 'adduser') return jsonOut(addUser_(p));
+    if (action === 'deleteuser') return jsonOut(deleteUser_(p));
+    if (action === 'setpassword') return jsonOut(setUserPassword_(p));
+    if (action === 'log') return jsonOut(logClientActivity_(p));
+    if (action === 'listactivity') return jsonOut(listActivity_(p));
+    if (action === 'editactivity' || action === 'deleteactivity' || action === 'clearactivity') {
+      return jsonOut({ ok: false, error: 'Activity records cannot be edited or deleted.' });
+    }
+
     const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
     if (!sh) return textOut('Error: sheet not found');
 
@@ -84,4 +106,299 @@ function normalizeExpiration_(val) {
 
 function textOut(msg) {
   return ContentService.createTextOutput(msg).setMimeType(ContentService.MimeType.TEXT);
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function hashPassword_(password, salt) {
+  var bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(salt) + ':' + String(password),
+    Utilities.Charset.UTF_8
+  );
+  return Utilities.base64Encode(bytes);
+}
+
+function withUserLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function readUserRecords_() {
+  var raw = PropertiesService.getScriptProperties().getProperty(USERS_PROP);
+  if (!raw) return [];
+  try {
+    var list = JSON.parse(raw);
+    return Array.isArray(list) ? list : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function writeUserRecords_(list) {
+  PropertiesService.getScriptProperties().setProperty(USERS_PROP, JSON.stringify(list));
+}
+
+function ensureAdminUser_() {
+  return withUserLock_(function () {
+    var list = readUserRecords_();
+    var hasAdmin = false;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && String(list[i].role) === 'admin') hasAdmin = true;
+    }
+    if (!hasAdmin) {
+      var salt = Utilities.getUuid();
+      list.push({
+        username: 'Admin',
+        salt: salt,
+        hash: hashPassword_(DEFAULT_ADMIN_PASSWORD, salt),
+        role: 'admin'
+      });
+      writeUserRecords_(list);
+    }
+    return list;
+  });
+}
+
+function findUser_(list, username) {
+  var key = String(username || '').trim().toLowerCase();
+  if (!key) return -1;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && String(list[i].username || '').trim().toLowerCase() === key) return i;
+  }
+  return -1;
+}
+
+function signToken_(username, role) {
+  var exp = Date.now() + 14 * 24 * 60 * 60 * 1000;
+  var payload = String(username) + '\n' + String(role) + '\n' + exp;
+  var body = Utilities.base64EncodeWebSafe(payload);
+  var sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, APP_PASSWORD));
+  return body + '.' + sig;
+}
+
+function verifyToken_(token) {
+  var raw = String(token || '');
+  var dot = raw.indexOf('.');
+  if (dot < 1) return null;
+  var body = raw.slice(0, dot);
+  var sig = raw.slice(dot + 1);
+  var payload = Utilities.newBlob(Utilities.base64DecodeWebSafe(body)).getDataAsString();
+  var expected = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, APP_PASSWORD));
+  if (expected !== sig) return null;
+  var bits = payload.split('\n');
+  if (bits.length < 3) return null;
+  if (Number(bits[2]) < Date.now()) return null;
+  if (bits[1] !== 'admin' && bits[1] !== 'user') return null;
+  return { username: bits[0], role: bits[1] };
+}
+
+function requireSession_(p) {
+  return verifyToken_(p.token);
+}
+
+function requireAdmin_(p) {
+  var session = verifyToken_(p.token);
+  if (!session || session.role !== 'admin') return null;
+  return session;
+}
+
+function cleanDetail_(detail) {
+  return String(detail || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400);
+}
+
+function formatActivityWhen_(date) {
+  var datePart = Utilities.formatDate(date, ACTIVITY_TZ, 'MMMM d, yyyy');
+  var timePart = Utilities.formatDate(date, ACTIVITY_TZ, 'h:mm a');
+  return datePart + ', at ' + timePart;
+}
+
+function getActivitySheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(ACTIVITY_SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(ACTIVITY_SHEET_NAME);
+  }
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, 3).setValues([['Timestamp', 'Actor', 'Activity']]);
+    sh.setFrozenRows(1);
+  }
+  protectActivitySheet_(sh);
+  return sh;
+}
+
+function protectActivitySheet_(sh) {
+  try {
+    var protections = sh.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+    if (protections && protections.length) return;
+    var p = sh.protect();
+    p.setDescription('Activity records cannot be edited or deleted in the app');
+    p.setWarningOnly(false);
+    if (p.canDomainEdit()) p.setDomainEdit(false);
+    var me = Session.getEffectiveUser();
+    p.addEditor(me);
+    var editors = p.getEditors();
+    for (var i = 0; i < editors.length; i++) {
+      var email = editors[i].getEmail();
+      if (email && me.getEmail() && email !== me.getEmail()) p.removeEditor(editors[i]);
+    }
+  } catch (err) {
+    // Protection is extra. The web app still has no edit or delete action.
+  }
+}
+
+function appendActivity_(actor, detail) {
+  var phrase = cleanDetail_(detail);
+  if (!phrase) return;
+  var who = String(actor || '').trim() || 'Unknown';
+  var when = new Date();
+  var sentence = who + ' ' + phrase + ' on ' + formatActivityWhen_(when) + '.';
+  var sh = getActivitySheet_();
+  sh.appendRow([when.getTime(), who, sentence]);
+}
+
+function loginUser_(p) {
+  var username = String(p.username || '').trim();
+  var userPassword = String(p.userPassword || '');
+  if (!username || !userPassword) {
+    return { ok: false, error: 'Enter your username and password.' };
+  }
+  var list = ensureAdminUser_();
+  var idx = findUser_(list, username);
+  if (idx === -1) return { ok: false, error: 'Incorrect username or password' };
+  var user = list[idx];
+  if (hashPassword_(userPassword, user.salt) !== user.hash) {
+    return { ok: false, error: 'Incorrect username or password' };
+  }
+  var role = user.role === 'admin' ? 'admin' : 'user';
+  appendActivity_(user.username, 'logged in');
+  return {
+    ok: true,
+    username: user.username,
+    role: role,
+    token: signToken_(user.username, role)
+  };
+}
+
+function listUsers_(p) {
+  if (!requireAdmin_(p)) return { ok: false, error: 'Only the Admin can view users.' };
+  var list = ensureAdminUser_();
+  var users = [];
+  for (var i = 0; i < list.length; i++) {
+    if (!list[i] || !list[i].username) continue;
+    users.push({
+      username: list[i].username,
+      role: list[i].role === 'admin' ? 'admin' : 'user'
+    });
+  }
+  return { ok: true, users: users };
+}
+
+function validNewUsername_(username) {
+  var name = String(username || '').trim();
+  if (!name) return 'Username is required.';
+  if (name.length > 80) return 'Username is too long.';
+  if (/[\r\n]/.test(name)) return 'Username cannot contain line breaks.';
+  return '';
+}
+
+function addUser_(p) {
+  var admin = requireAdmin_(p);
+  if (!admin) return { ok: false, error: 'Only the Admin can add users.' };
+  var username = String(p.username || '').trim();
+  var userPassword = String(p.userPassword || '');
+  var nameError = validNewUsername_(username);
+  if (nameError) return { ok: false, error: nameError };
+  if (!userPassword) return { ok: false, error: 'Password is required.' };
+  if (username.toLowerCase() === 'admin') return { ok: false, error: 'That username is reserved.' };
+
+  var created = withUserLock_(function () {
+    var list = readUserRecords_();
+    if (findUser_(list, username) !== -1) return { ok: false, error: 'That username already exists.' };
+    var salt = Utilities.getUuid();
+    list.push({
+      username: username,
+      salt: salt,
+      hash: hashPassword_(userPassword, salt),
+      role: 'user'
+    });
+    writeUserRecords_(list);
+    return { ok: true };
+  });
+  if (created.ok) appendActivity_(admin.username, 'added user ' + username);
+  return created;
+}
+
+function deleteUser_(p) {
+  var admin = requireAdmin_(p);
+  if (!admin) return { ok: false, error: 'Only the Admin can delete users.' };
+  var username = String(p.username || '').trim();
+  if (!username) return { ok: false, error: 'Username is required.' };
+
+  var removed = withUserLock_(function () {
+    var list = readUserRecords_();
+    var idx = findUser_(list, username);
+    if (idx === -1) return { ok: false, error: 'User not found.' };
+    if (list[idx].role === 'admin') return { ok: false, error: 'The Admin account cannot be deleted.' };
+    var removedName = list[idx].username;
+    list.splice(idx, 1);
+    writeUserRecords_(list);
+    return { ok: true, username: removedName };
+  });
+  if (removed.ok) appendActivity_(admin.username, 'deleted user ' + removed.username);
+  return removed;
+}
+
+function setUserPassword_(p) {
+  var admin = requireAdmin_(p);
+  if (!admin) return { ok: false, error: 'Only the Admin can change passwords.' };
+  var username = String(p.username || '').trim();
+  var userPassword = String(p.userPassword || '');
+  if (!username) return { ok: false, error: 'Username is required.' };
+  if (!userPassword) return { ok: false, error: 'Password is required.' };
+
+  var changed = withUserLock_(function () {
+    var list = readUserRecords_();
+    var idx = findUser_(list, username);
+    if (idx === -1) return { ok: false, error: 'User not found.' };
+    var salt = Utilities.getUuid();
+    list[idx].salt = salt;
+    list[idx].hash = hashPassword_(userPassword, salt);
+    writeUserRecords_(list);
+    return { ok: true, username: list[idx].username };
+  });
+  if (changed.ok) appendActivity_(admin.username, 'changed the password for ' + changed.username);
+  return changed;
+}
+
+function logClientActivity_(p) {
+  var session = requireSession_(p);
+  if (!session) return { ok: false, error: 'Not signed in.' };
+  var detail = cleanDetail_(p.detail);
+  if (!detail) return { ok: false, error: 'Nothing to record.' };
+  appendActivity_(session.username, detail);
+  return { ok: true };
+}
+
+function listActivity_(p) {
+  if (!requireAdmin_(p)) return { ok: false, error: 'Only the Admin can view activity.' };
+  var sh = getActivitySheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return { ok: true, entries: [] };
+  var start = Math.max(2, last - 499);
+  var count = last - start + 1;
+  var values = sh.getRange(start, 1, count, 3).getValues();
+  var entries = [];
+  for (var i = values.length - 1; i >= 0; i--) {
+    var sentence = String(values[i][2] || '').trim();
+    if (sentence) entries.push(sentence);
+  }
+  return { ok: true, entries: entries };
 }
