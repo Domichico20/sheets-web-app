@@ -1027,6 +1027,87 @@
       min-height: 42px;
     }
 
+    .extension-preview {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin: -6px 0 16px;
+      padding: 10px 14px;
+      background: var(--app-surface);
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid var(--app-primary);
+      border-radius: var(--app-radius-lg);
+      box-shadow: var(--app-shadow);
+      font-size: 0.86rem;
+      color: var(--app-text);
+    }
+
+    .extension-preview[hidden] {
+      display: none;
+    }
+
+    .extension-preview-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+    }
+
+    .extension-preview-label {
+      font-weight: 700;
+      color: var(--app-primary-dark);
+    }
+
+    .extension-preview-meta {
+      color: var(--app-muted);
+    }
+
+    .extension-preview-new {
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .extension-preview-hint {
+      font-size: 0.8rem;
+      color: var(--app-muted);
+    }
+
+    .exp-cell-date {
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .account-status {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      vertical-align: middle;
+    }
+
+    .account-status-active {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+
+    .account-status-expired {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .exp-item-main .account-status {
+      margin-top: 0;
+      margin-left: 6px;
+    }
+
     .button-row {
       display: flex;
       align-items: center;
@@ -2614,6 +2695,8 @@
       <input type="hidden" id="rowIndex" />
     </div>
 
+    <div id="extensionPreview" class="extension-preview" hidden aria-live="polite"></div>
+
     <div class="button-row">
       <div class="button-group center">
         <button class="add-btn" onclick="addRow()">Add</button>
@@ -2981,16 +3064,147 @@
       return ap === 'yes' || ap === 'y';
     }
 
-    function expirationToInputValue(cell) {
+    const EXTENSION_PERIOD_LABELS = {
+      '24h': '24 hours',
+      '48h': '48 hours',
+      '1w': '1 week',
+      '2w': '2 weeks',
+      '1m': '1 month',
+      '3m': '3 months',
+      '6m': '6 months',
+      '1y': '1 year'
+    };
+
+    function isValidCalendarYmd(year, month, day) {
+      if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+      if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+      const dt = new Date(Date.UTC(year, month - 1, day));
+      return (
+        dt.getUTCFullYear() === year &&
+        dt.getUTCMonth() + 1 === month &&
+        dt.getUTCDate() === day
+      );
+    }
+
+    function parseExpirationYmdParts(cell) {
+      if (cell == null || cell === '') return null;
+      if (typeof cell === 'number') {
+        const serial = sheetSerialToMs(cell);
+        if (!isNaN(serial)) {
+          const d = new Date(serial);
+          return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+        }
+        return null;
+      }
+      const s = String(cell).trim();
+      if (!s) return null;
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) {
+        const y = Number(iso[1]), m = Number(iso[2]), d = Number(iso[3]);
+        return isValidCalendarYmd(y, m, d) ? { year: y, month: m, day: d } : null;
+      }
+      const slash = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (slash) {
+        const m = Number(slash[1]), d = Number(slash[2]), y = Number(slash[3]);
+        return isValidCalendarYmd(y, m, d) ? { year: y, month: m, day: d } : null;
+      }
       const ms = parseExpirationMs(cell);
-      if (isNaN(ms)) return '';
-      return new Date(ms).toISOString().slice(0, 10);
+      if (isNaN(ms)) return null;
+      const d = new Date(ms);
+      return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
+    }
+
+    function formatYmdParts(parts) {
+      if (!parts) return '';
+      const y = String(parts.year);
+      const m = String(parts.month).padStart(2, '0');
+      const d = String(parts.day).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatYmdSlash(parts) {
+      if (!parts) return '';
+      const m = String(parts.month).padStart(2, '0');
+      const d = String(parts.day).padStart(2, '0');
+      const y = String(parts.year);
+      return `${m}/${d}/${y}`;
+    }
+
+    function formatYmdReadable(parts) {
+      if (!parts) return '';
+      const d = new Date(parts.year, parts.month - 1, parts.day, 12, 0, 0, 0);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function todayYmdParts() {
+      const now = new Date();
+      return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+    }
+
+    function compareYmdParts(a, b) {
+      if (a.year !== b.year) return a.year - b.year;
+      if (a.month !== b.month) return a.month - b.month;
+      return a.day - b.day;
+    }
+
+    function addCalendarDays(parts, days) {
+      const dt = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + days));
+      return {
+        year: dt.getUTCFullYear(),
+        month: dt.getUTCMonth() + 1,
+        day: dt.getUTCDate()
+      };
+    }
+
+    function addCalendarMonths(parts, months) {
+      const totalMonths = parts.year * 12 + (parts.month - 1) + months;
+      const targetYear = Math.floor(totalMonths / 12);
+      const targetMonthIndex = ((totalMonths % 12) + 12) % 12;
+      const daysInTargetMonth = new Date(Date.UTC(targetYear, targetMonthIndex + 1, 0)).getUTCDate();
+      const targetDay = Math.min(parts.day, daysInTargetMonth);
+      return {
+        year: targetYear,
+        month: targetMonthIndex + 1,
+        day: targetDay
+      };
+    }
+
+    function getLineAccountStatus(cell, nowParts) {
+      const parts = parseExpirationYmdParts(cell);
+      if (!parts) return '';
+      const today = nowParts || todayYmdParts();
+      return compareYmdParts(parts, today) >= 0 ? 'Active' : 'Expired';
+    }
+
+    function formatAccountStatusBadge(status) {
+      if (status === 'Active') {
+        return '<span class="account-status account-status-active">Active</span>';
+      }
+      if (status === 'Expired') {
+        return '<span class="account-status account-status-expired">Expired</span>';
+      }
+      return '';
+    }
+
+    function expirationToInputValue(cell) {
+      const parts = parseExpirationYmdParts(cell);
+      return parts ? formatYmdParts(parts) : '';
     }
 
     function formatExpirationDisplay(cell) {
-      const ms = parseExpirationMs(cell);
-      if (isNaN(ms)) return '';
-      return escapeHTML(new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }));
+      const parts = parseExpirationYmdParts(cell);
+      if (!parts) return '';
+      return escapeHTML(formatYmdReadable(parts));
+    }
+
+    function formatExpirationCellHTML(cell) {
+      const parts = parseExpirationYmdParts(cell);
+      if (!parts) return '';
+      const status = getLineAccountStatus(cell);
+      return (
+        '<div class="exp-cell-date">' + escapeHTML(formatYmdReadable(parts)) + '</div>' +
+        formatAccountStatusBadge(status)
+      );
     }
 
     function normalizeAutoPayDisplay(val) {
@@ -3077,7 +3291,9 @@
       if (domCache.server) domCache.server.value = data.server || '';
       if (domCache.autoPay) domCache.autoPay.value = data.autoPay || '';
       if (domCache.expirationDate) domCache.expirationDate.value = data.expirationDate || '';
+      if (domCache.extendExpiration) domCache.extendExpiration.value = '';
       if (domCache.notes) domCache.notes.value = data.notes || '';
+      if (typeof renderExtensionPreview === 'function') renderExtensionPreview();
     }
     
     // Performance optimization: Cache DOM elements
@@ -3091,6 +3307,7 @@
       autoPay: null,
       expirationDate: null,
       extendExpiration: null,
+      extensionPreview: null,
       notes: null,
       dataTable: null,
       tbody: null
@@ -3107,9 +3324,22 @@
       domCache.autoPay = document.getElementById('autoPay');
       domCache.expirationDate = document.getElementById('expirationDate');
       domCache.extendExpiration = document.getElementById('extendExpiration');
+      domCache.extensionPreview = document.getElementById('extensionPreview');
       domCache.notes = document.getElementById('notes');
       domCache.dataTable = document.getElementById('dataTable');
       domCache.tbody = document.querySelector('#dataTable tbody');
+
+      if (domCache.extendExpiration) {
+        domCache.extendExpiration.addEventListener('change', renderExtensionPreview);
+      }
+      if (domCache.expirationDate) {
+        domCache.expirationDate.addEventListener('change', () => {
+          if (selectedRowIndex !== null && domCache.extendExpiration && domCache.extendExpiration.value) {
+            domCache.extendExpiration.value = '';
+          }
+          renderExtensionPreview();
+        });
+      }
     }
     
     // Debounce search to prevent excessive calls
@@ -3746,6 +3976,7 @@
       }
       if (domCache.expirationDate) domCache.expirationDate.value = expirationToInputValue(row[COL_EXPIRATION]);
       if (domCache.extendExpiration) domCache.extendExpiration.value = '';
+      renderExtensionPreview();
 
       selectedRawNotes = row[COL_NOTES] || '';
       if (domCache.notes) domCache.notes.value = '';
@@ -3856,7 +4087,7 @@ function tdHTML(rowArr) {
         : '<div class="notes-empty">No notes</div>';
       parts.push('<td class="notes-td"><div class="notes-cell-wrap">' + inner + '</div></td>');
     }
-    else if (ci === COL_EXPIRATION) parts.push('<td>' + formatExpirationDisplay(cell) + '</td>');
+    else if (ci === COL_EXPIRATION) parts.push('<td>' + formatExpirationCellHTML(cell) + '</td>');
     else if (ci === COL_AUTOPAY) parts.push('<td>' + escapeHTML(normalizeAutoPayDisplay(cell) || cell) + '</td>');
     else if (ci === 3) parts.push('<td class="phone-wa">' + phoneLink(cell) + '</td>');
     else parts.push('<td>' + escapeHTML(cell) + '</td>');
@@ -4157,7 +4388,8 @@ function renderUpcomingExpirations() {
       phone: row[3] || '',
       autoPay: autoPay || '—',
       expMs: ms,
-      expDisplay: formatExpirationDisplay(row[COL_EXPIRATION])
+      expDisplay: formatExpirationDisplay(row[COL_EXPIRATION]),
+      expStatus: getLineAccountStatus(row[COL_EXPIRATION])
     });
   });
   items.sort((a, b) => a.expMs - b.expMs);
@@ -4175,7 +4407,7 @@ function renderUpcomingExpirations() {
       '<div><span class="exp-label">Email</span>' + escapeHTML(it.email || '—') + '</div>' +
       '<div><span class="exp-label">Phone</span>' + escapeHTML(it.phone || '—') + '</div>' +
       '<div><span class="exp-label">AutoPay</span><span class="exp-autopay' + apClass + '">' + escapeHTML(it.autoPay) + '</span></div>' +
-      '<div><span class="exp-label">Expires</span><span class="exp-date">' + it.expDisplay + '</span></div>' +
+      '<div><span class="exp-label">Expires</span><span class="exp-date">' + it.expDisplay + '</span>' + formatAccountStatusBadge(it.expStatus) + '</div>' +
       '</div>' +
       '<button type="button" class="exp-remove-btn" onclick="event.stopPropagation(); removeExpirationFromPanel(' + it.sheetRow + ')">Remove</button>' +
       '</div>'
@@ -4197,7 +4429,9 @@ function searchData() {
   if (domCache.server) domCache.server.value = '';
   if (domCache.autoPay) domCache.autoPay.value = '';
   if (domCache.expirationDate) domCache.expirationDate.value = '';
+  if (domCache.extendExpiration) domCache.extendExpiration.value = '';
   if (domCache.notes) domCache.notes.value = '';
+  renderExtensionPreview();
   
   const raw = domCache.searchQuery.value.trim().toLowerCase();
   if (!raw) { 
@@ -4263,6 +4497,7 @@ window.debouncedSearch = debouncedSearch;
         
         document.querySelectorAll('#dataTable tr.selected').forEach(r => r.classList.remove('selected'));
         selectedRowIndex = null;
+        renderExtensionPreview();
       }
       window.clearForm = clearForm;
 
@@ -4308,19 +4543,23 @@ window.debouncedSearch = debouncedSearch;
       window.confirmDelete = confirmDelete;
 
       function addExpirationPeriod(baseDate, code) {
-        const d = new Date(baseDate.getTime());
-        switch (code) {
-          case '24h': d.setTime(d.getTime() + 86400000); break;
-          case '48h': d.setTime(d.getTime() + 2 * 86400000); break;
-          case '1w': d.setTime(d.getTime() + 7 * 86400000); break;
-          case '2w': d.setTime(d.getTime() + 14 * 86400000); break;
-          case '1m': d.setMonth(d.getMonth() + 1); break;
-          case '3m': d.setMonth(d.getMonth() + 3); break;
-          case '6m': d.setMonth(d.getMonth() + 6); break;
-          case '1y': d.setFullYear(d.getFullYear() + 1); break;
-          default: return d;
+        const parts = baseDate instanceof Date
+          ? { year: baseDate.getFullYear(), month: baseDate.getMonth() + 1, day: baseDate.getDate() }
+          : parseExpirationYmdParts(baseDate);
+        if (!parts) return baseDate instanceof Date ? new Date(baseDate.getTime()) : new Date(NaN);
+        let next = null;
+        switch (String(code || '').trim().toLowerCase()) {
+          case '24h': next = addCalendarDays(parts, 1); break;
+          case '48h': next = addCalendarDays(parts, 2); break;
+          case '1w':  next = addCalendarDays(parts, 7); break;
+          case '2w':  next = addCalendarDays(parts, 14); break;
+          case '1m':  next = addCalendarMonths(parts, 1); break;
+          case '3m':  next = addCalendarMonths(parts, 3); break;
+          case '6m':  next = addCalendarMonths(parts, 6); break;
+          case '1y':  next = addCalendarMonths(parts, 12); break;
+          default:    next = parts; break;
         }
-        return d;
+        return new Date(next.year, next.month - 1, next.day, 12, 0, 0, 0);
       }
 
       function dateToExpirationInput(d) {
@@ -4330,16 +4569,106 @@ window.debouncedSearch = debouncedSearch;
         return `${y}-${m}-${day}`;
       }
 
-      function currentRecordExpirationMs() {
-        const formVal = formExpirationValue();
-        if (formVal) {
-          const t = Date.parse(formVal + 'T12:00:00');
-          if (!isNaN(t)) return t;
+      function calculateLineExtension(existingExpirationCell, periodCode, nowParts) {
+        const code = String(periodCode || '').trim().toLowerCase();
+        const periodLabel = EXTENSION_PERIOD_LABELS[code];
+        if (!periodLabel) {
+          return { ok: false, error: 'Invalid extension period.' };
         }
-        if (selectedRowIndex === null) return NaN;
-        const rec = allRecords.find(r => r.sheetRow === selectedRowIndex);
-        if (!rec) return NaN;
-        return parseExpirationMs(rec.row[COL_EXPIRATION]);
+        const today = nowParts || todayYmdParts();
+        const existing = parseExpirationYmdParts(existingExpirationCell);
+        const isActive = !!(existing && compareYmdParts(existing, today) >= 0);
+        const baseParts = isActive ? existing : today;
+        let nextParts = null;
+        switch (code) {
+          case '24h': nextParts = addCalendarDays(baseParts, 1); break;
+          case '48h': nextParts = addCalendarDays(baseParts, 2); break;
+          case '1w':  nextParts = addCalendarDays(baseParts, 7); break;
+          case '2w':  nextParts = addCalendarDays(baseParts, 14); break;
+          case '1m':  nextParts = addCalendarMonths(baseParts, 1); break;
+          case '3m':  nextParts = addCalendarMonths(baseParts, 3); break;
+          case '6m':  nextParts = addCalendarMonths(baseParts, 6); break;
+          case '1y':  nextParts = addCalendarMonths(baseParts, 12); break;
+          default:    return { ok: false, error: 'Invalid extension period.' };
+        }
+        return {
+          ok: true,
+          code: code,
+          periodLabel: periodLabel,
+          previousYmd: existing ? formatYmdParts(existing) : '',
+          previousSlash: existing ? formatYmdSlash(existing) : '',
+          previousReadable: existing ? formatYmdReadable(existing) : '',
+          previousStatus: existing ? (isActive ? 'Active' : 'Expired') : 'None',
+          isActive: isActive,
+          baseYmd: formatYmdParts(baseParts),
+          baseSlash: formatYmdSlash(baseParts),
+          baseReason: isActive ? 'existing expiration' : 'today',
+          expirationDate: formatYmdParts(nextParts),
+          newSlash: formatYmdSlash(nextParts),
+          newReadable: formatYmdReadable(nextParts),
+          status: compareYmdParts(nextParts, today) >= 0 ? 'Active' : 'Expired'
+        };
+      }
+
+      function getExtensionBaseCell() {
+        if (selectedRowIndex !== null) {
+          const rec = allRecords.find(r => r.sheetRow === selectedRowIndex);
+          if (rec) return rec.row[COL_EXPIRATION];
+        }
+        return formExpirationValue();
+      }
+
+      function renderExtensionPreview() {
+        const previewEl = domCache.extensionPreview || document.getElementById('extensionPreview');
+        const sel = domCache.extendExpiration || document.getElementById('extendExpiration');
+        if (!previewEl) return;
+        const code = sel ? String(sel.value || '').trim() : '';
+        if (!code) {
+          previewEl.hidden = true;
+          previewEl.innerHTML = '';
+          return;
+        }
+        const calc = calculateLineExtension(getExtensionBaseCell(), code);
+        if (!calc.ok) {
+          previewEl.hidden = true;
+          previewEl.innerHTML = '';
+          return;
+        }
+        const currentSummary = calc.previousSlash
+          ? formatAccountStatusBadge(calc.previousStatus) + ' <span class="extension-preview-meta">Current: ' + escapeHTML(calc.previousSlash) + '</span>'
+          : '<span class="extension-preview-meta">No current expiration</span>';
+        const basisText = calc.isActive
+          ? '+' + calc.periodLabel + ' from existing expiration (' + calc.baseSlash + ')'
+          : '+' + calc.periodLabel + ' from today (' + calc.baseSlash + ')';
+        const actionWord = selectedRowIndex !== null ? 'Update' : 'Add';
+
+        previewEl.innerHTML =
+          '<div class="extension-preview-main">' +
+            '<span class="extension-preview-label">Extension Preview:</span>' +
+            currentSummary +
+            '<span class="extension-preview-meta">' + escapeHTML(basisText) + '</span>' +
+            '<span class="extension-preview-new">New Expiration: ' + escapeHTML(calc.newSlash + ' (' + calc.newReadable + ')') + '</span>' +
+            formatAccountStatusBadge(calc.status) +
+          '</div>' +
+          '<span class="extension-preview-hint">Click ' + actionWord + ' to confirm</span>';
+        previewEl.hidden = false;
+      }
+
+      function confirmLineExtensionDialog(calc, accountName) {
+        if (!calc || !calc.ok) return false;
+        const lines = ['Confirm Line Extension', ''];
+        if (accountName) lines.push('Account: ' + accountName);
+        if (calc.previousSlash) {
+          lines.push('Current Status: ' + calc.previousStatus + ' (' + calc.previousSlash + ')');
+        } else {
+          lines.push('Current Status: No expiration date');
+        }
+        lines.push('Extension Period: ' + calc.periodLabel + ' (added to ' + calc.baseReason + ': ' + calc.baseSlash + ')');
+        lines.push('New Expiration Date: ' + calc.newSlash + ' (' + calc.newReadable + ')');
+        lines.push('New Status: ' + calc.status);
+        lines.push('');
+        lines.push('Apply this extension?');
+        return confirm(lines.join('\n'));
       }
 
       function assertAppsScriptOk(text) {
@@ -4364,6 +4693,27 @@ window.debouncedSearch = debouncedSearch;
         if (/error|invalid/i.test(t)) throw new Error(t);
       }
 
+      function parseExtensionResponse(text, fallbackExpiration) {
+        assertAppsScriptOk(text);
+        const t = String(text || '').trim();
+        if (t) {
+          try {
+            const j = JSON.parse(t);
+            if (j && typeof j === 'object' && j.expirationDate) {
+              const normalized = expirationToInputValue(j.expirationDate) || String(j.expirationDate).trim();
+              return {
+                expirationDate: normalized,
+                status: j.status || getLineAccountStatus(normalized)
+              };
+            }
+          } catch (e) {}
+        }
+        return {
+          expirationDate: fallbackExpiration,
+          status: getLineAccountStatus(fallbackExpiration)
+        };
+      }
+
       function verifyExpirationSavedToSheet(sheetRow, expectedYmd) {
         if (!expectedYmd || !sheetRow) return;
         const rec = allRecords.find(r => r.sheetRow === Number(sheetRow));
@@ -4378,8 +4728,10 @@ window.debouncedSearch = debouncedSearch;
         }
       }
 
-      function applyRowEditFromServer(savedExpiration) {
-        const singleRange = `data!A${selectedRowIndex}:I${selectedRowIndex}`;
+      function applyRowEditFromServer(savedExpiration, targetRow) {
+        const rowNum = Number(targetRow != null ? targetRow : selectedRowIndex);
+        if (!Number.isFinite(rowNum) || rowNum < 2) return Promise.resolve();
+        const singleRange = `data!A${rowNum}:I${rowNum}`;
         const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(singleRange)}?key=${apiKey}`;
         return fetch(url).then(res => res.json()).then(data => {
           const row = (data && data.values && data.values[0]) ? data.values[0] : [];
@@ -4387,35 +4739,25 @@ window.debouncedSearch = debouncedSearch;
             console.warn('Expiration missing from sheet column I after save — redeploy Apps Script (apps-script/Code.gs).');
           }
           const newRow = applyExpirationToRow(row, savedExpiration);
-          selectedRawNotes = newRow[COL_NOTES] || '';
-          const rec = allRecords.find(r => r.sheetRow === selectedRowIndex);
+          if (selectedRowIndex === rowNum) {
+            selectedRawNotes = newRow[COL_NOTES] || '';
+            if (domCache.expirationDate && savedExpiration) {
+              domCache.expirationDate.value = expirationToInputValue(newRow[COL_EXPIRATION]);
+            }
+          }
+          const rec = allRecords.find(r => r.sheetRow === rowNum);
           if (rec) {
             rec.row = newRow;
             rec.lastEditMs = Date.now();
           }
-          const selectedTr = document.querySelector('#dataTable tr.selected');
-          if (selectedTr) selectedTr.innerHTML = tdHTML(newRow);
           allRecords.sort((a, b) => (b.lastEditMs - a.lastEditMs) || (b.sheetRow - a.sheetRow));
           renderTablePage(allRecords, false);
-          syncUpcomingExpPanelAfterExpirationChange(selectedRowIndex, savedExpiration);
+          if (selectedRowIndex === rowNum) {
+            const tr = document.querySelector('#dataTable tbody tr[data-row="' + rowNum + '"]');
+            if (tr) tr.classList.add('selected');
+          }
+          syncUpcomingExpPanelAfterExpirationChange(rowNum, newRow[COL_EXPIRATION] || savedExpiration);
         });
-      }
-
-      /** Apply pending Extend choice to the Expiration field (saved only via Add/Update). */
-      function commitPendingExtendToForm() {
-        const sel = domCache.extendExpiration;
-        if (!sel || !sel.value) return;
-
-        const code = sel.value;
-        let baseMs = currentRecordExpirationMs();
-        if (isNaN(baseMs)) {
-          const today = new Date();
-          baseMs = Date.parse(dateToExpirationInput(today) + 'T12:00:00');
-        }
-
-        const newStr = dateToExpirationInput(addExpirationPeriod(new Date(baseMs), code));
-        if (domCache.expirationDate) domCache.expirationDate.value = newStr;
-        sel.value = '';
       }
 
       function confirmEdit() {
@@ -4425,10 +4767,26 @@ window.debouncedSearch = debouncedSearch;
       window.confirmEdit = confirmEdit;
 
       function editRow() {
+  const editedRow = selectedRowIndex;
+  const editedName = domCache.username ? domCache.username.value.trim() : '';
+  const extendCode = domCache.extendExpiration ? String(domCache.extendExpiration.value || '').trim() : '';
+  let extCalc = null;
+
+  if (extendCode) {
+    extCalc = calculateLineExtension(getExtensionBaseCell(), extendCode);
+    if (!extCalc.ok) {
+      alert(extCalc.error || 'Invalid extension period.');
+      return;
+    }
+    if (!confirmLineExtensionDialog(extCalc, editedName)) {
+      return;
+    }
+  }
+
   setBusy('.edit-btn', true);
 
   // Save previous row data for Undo (before we overwrite)
-  const recForUndo = allRecords.find(r => r.sheetRow === selectedRowIndex);
+  const recForUndo = allRecords.find(r => r.sheetRow === editedRow);
   const prevRow = recForUndo ? recForUndo.row : [];
   const previousData = {
     username: prevRow[0] || '',
@@ -4441,8 +4799,6 @@ window.debouncedSearch = debouncedSearch;
     notes: prevRow[COL_NOTES] || ''
   };
   saveUndoState('edit', previousData);
-
-  commitPendingExtendToForm();
 
   // Use cached DOM elements for better performance
   const rawNew = domCache.notes ? domCache.notes.value.trim() : '';
@@ -4464,39 +4820,97 @@ window.debouncedSearch = debouncedSearch;
     combined = parts.join('\n');
   }
 
+  const expectedExp = extCalc ? extCalc.expirationDate : formExpirationValue();
+  const editedPassword = domCache.password ? domCache.password.value.trim() : '';
+  const editedEmail = domCache.email ? domCache.email.value.trim() : '';
+  const editedPhone = normalizePhone(domCache.phone ? domCache.phone.value.trim() : '');
+  const editedServer = domCache.server ? domCache.server.value.trim() : '';
+  const editedAutoPay = formAutoPayValue();
   const params = new URLSearchParams({
     action: 'edit',
     password: sessionPassword,
-    row: selectedRowIndex,
-    username: domCache.username ? domCache.username.value.trim() : '',
-    passwordField: domCache.password ? domCache.password.value.trim() : '',
-    email: domCache.email ? domCache.email.value.trim() : '',
-    phone: normalizePhone(domCache.phone ? domCache.phone.value.trim() : ''),
-    server: domCache.server ? domCache.server.value.trim() : '',
-    autoPay: formAutoPayValue(),
-    expirationDate: formExpirationValue(),
+    row: editedRow,
+    username: editedName,
+    passwordField: editedPassword,
+    email: editedEmail,
+    phone: editedPhone,
+    server: editedServer,
+    autoPay: editedAutoPay,
+    expirationDate: expectedExp,
     notes: combined
   });
+  if (extCalc) {
+    params.set('extendPeriod', extCalc.code);
+  }
 
-  // ✅ Post the edit, then refresh THIS row from Google Sheets (server truth),
-  // ✅ mark it as latest change, resort, and re-render.
-  const savedExp = formExpirationValue();
-  const editedName = domCache.username ? domCache.username.value.trim() : '';
-  const editedRow = selectedRowIndex;
+  // ✅ Post the edit, immediately update expiration date and account status from server response,
+  // ✅ then refresh THIS row from Google Sheets (server truth), resort, and re-render.
+  let finalSavedExp = expectedExp;
   fetch(scriptURL, { method: 'POST', body: params })
     .then(r => r.text())
     .then(text => {
-      assertAppsScriptOk(text);
-      logActivity('updated ' + contactLabel(editedName, editedRow));
-      return applyRowEditFromServer(savedExp);
+      const parsed = parseExtensionResponse(text, expectedExp);
+      finalSavedExp = parsed.expirationDate || expectedExp;
+
+      // Immediately update form, local record, table row, and Upcoming Expirations panel
+      if (selectedRowIndex === editedRow) {
+        if (domCache.expirationDate) domCache.expirationDate.value = finalSavedExp;
+        if (extCalc && domCache.extendExpiration) domCache.extendExpiration.value = '';
+        selectedRawNotes = combined;
+        renderExtensionPreview();
+      }
+      const rec = allRecords.find(r => r.sheetRow === editedRow);
+      if (rec) {
+        const updatedRow = normalizeSheetRow(rec.row);
+        updatedRow[0] = editedName;
+        updatedRow[1] = editedPassword;
+        updatedRow[2] = editedEmail;
+        updatedRow[3] = editedPhone;
+        updatedRow[4] = editedServer;
+        updatedRow[COL_AUTOPAY] = editedAutoPay;
+        updatedRow[COL_NOTES] = combined;
+        updatedRow[COL_EXPIRATION] = finalSavedExp;
+        rec.row = updatedRow;
+        rec.lastEditMs = Date.now();
+        const tr = document.querySelector('#dataTable tbody tr[data-row="' + editedRow + '"]');
+        if (tr) tr.innerHTML = tdHTML(updatedRow);
+      }
+      syncUpcomingExpPanelAfterExpirationChange(editedRow, finalSavedExp);
+
+      if (extCalc) {
+        logActivity('extended ' + contactLabel(editedName, editedRow) + ' by ' + extCalc.periodLabel + ' to ' + formatExpirationDisplay(finalSavedExp));
+      } else {
+        logActivity('updated ' + contactLabel(editedName, editedRow));
+      }
+      return applyRowEditFromServer(finalSavedExp, editedRow);
     })
-    .then(() => verifyExpirationSavedToSheet(selectedRowIndex, savedExp))
+    .then(() => verifyExpirationSavedToSheet(editedRow, finalSavedExp))
     .catch(err => alert('Update failed: ' + err))
     .finally(() => setBusy('.edit-btn', false));
 }
 
 
           function addRow() {
+        // Use cached DOM elements for better performance
+        const username = domCache.username ? domCache.username.value.trim() : '';
+        if (!username) { alert('Username is required.'); return; }
+        if (existingUsernames.includes(username.toLowerCase())) { alert('Username already exists'); return; }
+
+        const extendCode = domCache.extendExpiration ? String(domCache.extendExpiration.value || '').trim() : '';
+        const baseExpiration = formExpirationValue();
+        let extCalc = null;
+
+        if (extendCode) {
+          extCalc = calculateLineExtension(baseExpiration, extendCode);
+          if (!extCalc.ok) {
+            alert(extCalc.error || 'Invalid extension period.');
+            return;
+          }
+          if (!confirmLineExtensionDialog(extCalc, username)) {
+            return;
+          }
+        }
+
         setBusy('.add-btn', true);
 
         // Save undo state before making changes
@@ -4507,19 +4921,12 @@ window.debouncedSearch = debouncedSearch;
           phone: domCache.phone ? domCache.phone.value : '',
           server: domCache.server ? domCache.server.value : '',
           autoPay: domCache.autoPay ? domCache.autoPay.value : '',
-          expirationDate: domCache.expirationDate ? domCache.expirationDate.value : '',
+          expirationDate: baseExpiration,
           notes: domCache.notes ? domCache.notes.value : ''
         };
         saveUndoState('add', currentData);
 
-        // Use cached DOM elements for better performance
-        const username = domCache.username ? domCache.username.value.trim() : '';
-        if (!username) { alert('Username is required.'); setBusy('.add-btn', false); return; }
-        if (existingUsernames.includes(username.toLowerCase())) { alert('Username already exists'); setBusy('.add-btn', false); return; }
-
-        commitPendingExtendToForm();
-
-        const savedExpiration = formExpirationValue();
+        const expectedExpiration = extCalc ? extCalc.expirationDate : baseExpiration;
         const data = {
           action: 'add',
           password: sessionPassword,
@@ -4529,15 +4936,25 @@ window.debouncedSearch = debouncedSearch;
           phone: normalizePhone(domCache.phone ? domCache.phone.value.trim() : ''),
           server: domCache.server ? domCache.server.value.trim() : '',
           autoPay: formAutoPayValue(),
-          expirationDate: savedExpiration,
+          expirationDate: expectedExpiration,
           notes: domCache.notes ? domCache.notes.value.trim() : ''
         };
+        if (extCalc) {
+          data.extendPeriod = extCalc.code;
+          data.baseExpirationDate = baseExpiration;
+        }
 
         // 1) Save to Apps Script
         fetch(scriptURL, { method: 'POST', body: new URLSearchParams(data) })
           .then(r => r.text())
           .then(text => {
-            assertAppsScriptOk(text);
+            const parsed = parseExtensionResponse(text, expectedExpiration);
+            const savedExpiration = parsed.expirationDate || expectedExpiration;
+
+            if (domCache.expirationDate) domCache.expirationDate.value = savedExpiration;
+            if (domCache.extendExpiration) domCache.extendExpiration.value = '';
+            renderExtensionPreview();
+
             // 2) Refresh JUST the newly added row from Google Sheets
             //    First get the Username column to find the new row index.
             const usernamesRange = 'data!A2:A3000';
