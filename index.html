@@ -2103,6 +2103,13 @@
     /* Hide the app by default; only show it after login when body.app-bg is set */
     #appSection { display: none; }
     body.app-bg #appSection { display: block; }
+    body:not(.app-bg) #appSection,
+    body:not(.app-bg) #reminderNotification,
+    body:not(.app-bg) #reminderModal,
+    body:not(.app-bg) #settingsGearBtn,
+    body:not(.app-bg) #settingsBackBtn {
+      display: none !important;
+    }
 
     /* =========================================================
        ✅ MOBILE + PERFORMANCE ADDITIONS (ONLY NEW STUFF BELOW)
@@ -2256,7 +2263,7 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
     }
-    .reminder-modal-overlay.open {
+    body.app-bg .reminder-modal-overlay.open {
       display: flex;
       pointer-events: auto;
     }
@@ -2371,7 +2378,7 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
     }
-    .reminder-notification-overlay.open {
+    body.app-bg .reminder-notification-overlay.open {
       display: flex;
     }
     .reminder-notification-card {
@@ -2612,8 +2619,8 @@
     </div>
   </div>
 
-  <!-- App UI: hidden by CSS until body gets class 'app-bg' after login -->
-  <div id="appSection">
+  <!-- App UI: hidden until user successfully authenticates -->
+  <div id="appSection" hidden>
     <div id="reminderPreviewPanel" class="reminder-preview-panel">
       <div class="reminder-preview-row">
         <div class="rpc-card rpc-calendar-wrap">
@@ -2746,7 +2753,7 @@
     </div>
   </div>
 
-  <div id="reminderNotification" class="reminder-notification-overlay">
+  <div id="reminderNotification" class="reminder-notification-overlay" hidden>
     <div class="reminder-notification-card">
       <div class="reminder-notification-header">
         <div class="icon">⏰</div>
@@ -2769,7 +2776,7 @@
     </div>
   </div>
 
-  <div id="reminderModal" class="reminder-modal-overlay" onclick="if(event.target===this)closeReminderModal()">
+  <div id="reminderModal" class="reminder-modal-overlay" hidden onclick="if(event.target===this)closeReminderModal()">
     <div class="reminder-modal" onclick="event.stopPropagation()">
       <h3>Add Reminder</h3>
       <div class="field">
@@ -2807,6 +2814,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       document.body.classList.add('login-bg');
       initDOMCache(); // Initialize DOM cache for performance
+      resetUnauthenticatedUI();
       applyDailyAbstractBackground();
       scheduleDailyAbstractRefresh();
     });
@@ -3254,6 +3262,7 @@
     }
     
     function undoLastChange() {
+      if (!isAuthenticated()) return;
       if (undoStack.length === 0) {
         alert('No changes to undo');
         return;
@@ -3509,8 +3518,51 @@
       if (sessionRole === 'admin') refreshActivityPanel();
     }
 
+    function isAuthenticated() {
+      return Boolean(
+        sessionUser &&
+        sessionPassword &&
+        (sessionRole === 'admin' || sessionRole === 'user') &&
+        document.body &&
+        document.body.classList.contains('app-bg')
+      );
+    }
+
+    function resetUnauthenticatedUI() {
+      if (typeof stopReminderPolling === 'function') stopReminderPolling();
+      document.body.classList.remove('app-bg', 'is-admin', 'settings-open');
+      document.body.classList.add('login-bg');
+      const appSection = document.getElementById('appSection');
+      if (appSection) appSection.hidden = true;
+      const notif = document.getElementById('reminderNotification');
+      if (notif) {
+        notif.classList.remove('open');
+        notif.hidden = true;
+      }
+      const modal = document.getElementById('reminderModal');
+      if (modal) {
+        modal.classList.remove('open');
+        modal.hidden = true;
+      }
+      const clearIds = [
+        'reminderNotifSub', 'reminderNotifUser', 'reminderNotifMsg',
+        'reminderPreviewCalendar', 'reminderPreviewList', 'expirationsList',
+        'adminUserList', 'activityLogList', 'userRemindersList'
+      ];
+      clearIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+      });
+      const notifUser = document.getElementById('reminderNotifUser');
+      if (notifUser) notifUser.style.display = 'none';
+      if (domCache.tbody) domCache.tbody.innerHTML = '';
+      const login = document.getElementById('loginSection');
+      if (login) login.style.display = '';
+      if (typeof syncSettingsAccess === 'function') syncSettingsAccess();
+    }
+
     function syncSettingsAccess() {
-      const admin = sessionRole === 'admin';
+      const admin = isAuthenticated() && sessionRole === 'admin';
       if (!admin) document.body.classList.remove('settings-open');
       const open = admin && document.body.classList.contains('settings-open');
       const gear = document.getElementById('settingsGearBtn');
@@ -3522,7 +3574,7 @@
     }
 
     function openSettingsPage() {
-      if (sessionRole !== 'admin') {
+      if (!isAuthenticated() || sessionRole !== 'admin') {
         document.body.classList.remove('settings-open');
         syncSettingsAccess();
         return;
@@ -3546,14 +3598,24 @@
       document.body.classList.add('app-bg');
       if (sessionRole === 'admin') document.body.classList.add('is-admin');
       else document.body.classList.remove('is-admin');
+      const appSection = document.getElementById('appSection');
+      if (appSection) appSection.hidden = false;
+      const notif = document.getElementById('reminderNotification');
+      if (notif) notif.hidden = false;
+      const modal = document.getElementById('reminderModal');
+      if (modal) modal.hidden = false;
       const login = document.getElementById('loginSection');
       if (login) login.style.display = 'none';
+      loadRemindersFromStorage();
       syncSettingsAccess();
       if (sessionRole === 'admin') {
         refreshAdminUsers();
         refreshActivityPanel();
       }
       loadData();
+      renderReminderPreview();
+      startReminderPolling();
+      checkRemindersDue();
     }
 
     function startLocalSession(user) {
@@ -3617,7 +3679,7 @@
             startLocalSession(local);
             return;
           }
-          alert('Google Apps Script returned Unauthorized.\n\nIn Apps Script, APP_PASSWORD must match the unlock password (Google#2020). Deploy a new version after updating Code.gs.');
+          alert('Incorrect username or password');
           return;
         }
 
@@ -3646,6 +3708,10 @@
     function renderAdminUsers(users) {
       const list = document.getElementById('adminUserList');
       if (!list) return;
+      if (!isAuthenticated() || sessionRole !== 'admin') {
+        list.innerHTML = '';
+        return;
+      }
       adminUserCache = Array.isArray(users) ? users : [];
       if (!adminUserCache.length) {
         list.innerHTML = localAdminNotice() + '<p class="exp-empty">No users yet.</p>';
@@ -3671,7 +3737,7 @@
 
     async function refreshAdminUsers() {
       const list = document.getElementById('adminUserList');
-      if (!list || sessionRole !== 'admin') return;
+      if (!list || !isAuthenticated() || sessionRole !== 'admin') return;
       if (usersMode !== 'server' || !sessionToken) {
         renderAdminUsers(localUserView());
         return;
@@ -3699,6 +3765,10 @@
     function renderActivityEntries(entries) {
       const list = document.getElementById('activityLogList');
       if (!list) return;
+      if (!isAuthenticated() || sessionRole !== 'admin') {
+        list.innerHTML = '';
+        return;
+      }
       const lines = Array.isArray(entries) ? entries.filter(Boolean) : [];
       if (!lines.length) {
         list.innerHTML = localAdminNotice() + '<p class="exp-empty">No activity yet.</p>';
@@ -3709,7 +3779,7 @@
 
     async function refreshActivityPanel() {
       const list = document.getElementById('activityLogList');
-      if (!list || sessionRole !== 'admin') return;
+      if (!list || !isAuthenticated() || sessionRole !== 'admin') return;
       if (usersMode !== 'server' || !sessionToken) {
         renderActivityEntries(getLocalActivity().slice().reverse());
         return;
@@ -3735,7 +3805,7 @@
     }
 
     async function adminAddUser() {
-      if (sessionRole !== 'admin') return;
+      if (!isAuthenticated() || sessionRole !== 'admin') return;
       const nameEl = document.getElementById('newAppUsername');
       const passEl = document.getElementById('newAppUserPassword');
       const username = nameEl ? nameEl.value.trim() : '';
@@ -3786,7 +3856,7 @@
     }
 
     async function adminDeleteUser(index) {
-      if (sessionRole !== 'admin') return;
+      if (!isAuthenticated() || sessionRole !== 'admin') return;
       const user = adminUserCache[index];
       if (!user) return;
       if (user.role === 'admin') { alert('The Admin account cannot be deleted.'); return; }
@@ -3819,7 +3889,7 @@
     }
 
     async function adminSetPassword(index) {
-      if (sessionRole !== 'admin') return;
+      if (!isAuthenticated() || sessionRole !== 'admin') return;
       const user = adminUserCache[index];
       if (!user) return;
       const input = document.getElementById('adminPw' + index);
@@ -3935,6 +4005,7 @@
 
     /* helper: show CRITICAL alert notification without auto-delete */
     function showCriticalAlert(rec) {
+      if (!isAuthenticated()) return;
       const noteCell = (rec && rec.row && rec.row[COL_NOTES]) ? rec.row[COL_NOTES] : '';
       const m = (noteCell || '').match(/\[CRITICAL_ALERT\]\s*(.+)/);
       if (!m) return;
@@ -3942,6 +4013,7 @@
       const message = m[1].trim();
       // Just show the alert without prompting for deletion
       setTimeout(() => {
+        if (!isAuthenticated()) return;
         alert(`⚠️ CRITICAL ALERT\n\n${message}\n\nThis alert will remain until manually removed.`);
       }, 100);
     }
@@ -4184,6 +4256,7 @@ async function fullReload() {
 //   otherwise refresh all VISIBLE rows (no selection required).
 // - onlySelected === false -> full reload (lightweight payload).
 async function loadData(onlySelected = false) {
+  if (!isAuthenticated()) return;
   // Clear form password input on Refresh (table row data stays)
   if (domCache.password) domCache.password.value = '';
   setBusySafe('#refreshBtn', true);
@@ -4308,6 +4381,7 @@ function clearExpPanelDismissalsForRow(sheetRow) {
 }
 
 function removeExpirationFromPanel(sheetRow) {
+  if (!isAuthenticated()) return;
   const rowNum = Number(sheetRow);
   if (!Number.isFinite(rowNum) || rowNum <= 0) return;
   if (!confirm('Remove this contact from Upcoming Expirations?\n\nThe row stays in your main table.')) return;
@@ -4350,6 +4424,7 @@ function searchQueryForRecord(row) {
 }
 
 function searchFromExpirationPanel(sheetRow) {
+  if (!isAuthenticated()) return;
   const rowNum = Number(sheetRow);
   if (!Number.isFinite(rowNum)) return;
   const rec = allRecords.find(r => r.sheetRow === rowNum);
@@ -4371,7 +4446,12 @@ function searchFromExpirationPanel(sheetRow) {
 
 function renderUpcomingExpirations() {
   const list = document.getElementById('expirationsList');
-  if (!list || !Array.isArray(allRecords)) return;
+  if (!list) return;
+  if (!isAuthenticated()) {
+    list.innerHTML = '';
+    return;
+  }
+  if (!Array.isArray(allRecords)) return;
   const items = [];
   allRecords.forEach(rec => {
     const row = normalizeSheetRow(rec.row);
@@ -4421,6 +4501,7 @@ window.searchFromExpirationPanel = searchFromExpirationPanel;
 
     /* ---------- Search (optimized with caching and debouncing) ---------- */
 function searchData() {
+  if (!isAuthenticated()) return;
   // Clear form input boxes when search is performed (table row data stays)
   if (domCache.username) domCache.username.value = '';
   if (domCache.password) domCache.password.value = '';
@@ -4483,6 +4564,7 @@ window.debouncedSearch = debouncedSearch;
 
       /* ---------- Add/Edit/Delete (same behavior as before) ---------- */
       function clearForm() {
+        if (!isAuthenticated()) return;
         // Clear form inputs (table row data stays)
         if (domCache.username) domCache.username.value = '';
         if (domCache.password) domCache.password.value = '';
@@ -4502,6 +4584,7 @@ window.debouncedSearch = debouncedSearch;
       window.clearForm = clearForm;
 
       function confirmDelete() {
+        if (!isAuthenticated()) return;
         if (selectedRowIndex === null) { alert('Select a row first.'); return; }
         if (!confirm('Delete selected row?')) return;
 
@@ -4761,12 +4844,14 @@ window.debouncedSearch = debouncedSearch;
       }
 
       function confirmEdit() {
+        if (!isAuthenticated()) return;
         if (selectedRowIndex === null) { alert('Select a row first!'); return; }
         editRow();
       }
       window.confirmEdit = confirmEdit;
 
       function editRow() {
+  if (!isAuthenticated()) return;
   const editedRow = selectedRowIndex;
   const editedName = domCache.username ? domCache.username.value.trim() : '';
   const extendCode = domCache.extendExpiration ? String(domCache.extendExpiration.value || '').trim() : '';
@@ -4891,6 +4976,7 @@ window.debouncedSearch = debouncedSearch;
 
 
           function addRow() {
+        if (!isAuthenticated()) return;
         // Use cached DOM elements for better performance
         const username = domCache.username ? domCache.username.value.trim() : '';
         if (!username) { alert('Username is required.'); return; }
@@ -5011,6 +5097,7 @@ window.debouncedSearch = debouncedSearch;
 
       window.addRow = addRow;
       function addCriticalAlert() {
+  if (!isAuthenticated()) return;
   if (selectedRowIndex === null) { alert('Select a row first.'); return; }
 
   const msg = prompt('Enter the CRITICAL ALERT message for this row:');
@@ -5077,6 +5164,7 @@ window.debouncedSearch = debouncedSearch;
 window.addCriticalAlert = addCriticalAlert;
 
       function removeCriticalAlert() {
+        if (!isAuthenticated()) return;
         if (selectedRowIndex === null) { 
           alert('Select a row first.'); 
           return; 
@@ -5148,14 +5236,44 @@ window.addCriticalAlert = addCriticalAlert;
     /* ---------- Reminder feature ---------- */
     const REMINDER_STORAGE_KEY = 'contactsManagerReminders';
     let reminders = [];
-    try {
-      reminders = JSON.parse(localStorage.getItem(REMINDER_STORAGE_KEY) || '[]') || [];
-    } catch (e) {
-      reminders = [];
+    let reminderPollTimer = null;
+
+    function loadRemindersFromStorage() {
+      if (!isAuthenticated()) {
+        reminders = [];
+        return;
+      }
+      try {
+        reminders = JSON.parse(localStorage.getItem(REMINDER_STORAGE_KEY) || '[]') || [];
+      } catch (e) {
+        reminders = [];
+      }
+      if (!Array.isArray(reminders)) reminders = [];
     }
-    if (!Array.isArray(reminders)) reminders = [];
+
+    function stopReminderPolling() {
+      if (reminderPollTimer !== null) {
+        clearInterval(reminderPollTimer);
+        reminderPollTimer = null;
+      }
+    }
+
+    function startReminderPolling() {
+      stopReminderPolling();
+      if (!isAuthenticated()) return;
+      reminderPollTimer = setInterval(() => {
+        if (!isAuthenticated()) {
+          stopReminderPolling();
+          closeReminderNotification();
+          return;
+        }
+        checkRemindersDue();
+        renderReminderPreview();
+      }, 30000);
+    }
 
     function saveReminders() {
+      if (!isAuthenticated()) return;
       localStorage.setItem(REMINDER_STORAGE_KEY, JSON.stringify(reminders));
     }
 
@@ -5163,6 +5281,7 @@ window.addCriticalAlert = addCriticalAlert;
     let reminderCalMonth = new Date().getMonth();
 
     function reminderCalendarNav(which) {
+      if (!isAuthenticated()) return;
       if (which === 'prevYear') reminderCalYear--;
       else if (which === 'nextYear') reminderCalYear++;
       else if (which === 'prevMonth') {
@@ -5180,6 +5299,11 @@ window.addCriticalAlert = addCriticalAlert;
       const calEl = document.getElementById('reminderPreviewCalendar');
       const listEl = document.getElementById('reminderPreviewList');
       if (!calEl || !listEl) return;
+      if (!isAuthenticated()) {
+        calEl.innerHTML = '';
+        listEl.innerHTML = '';
+        return;
+      }
 
       let stored = [];
       try {
@@ -5444,6 +5568,7 @@ window.addCriticalAlert = addCriticalAlert;
     }
 
     function editReminderFromPreview(id) {
+      if (!isAuthenticated()) return;
       const rid = Number(id);
       const r = reminders.find(x => x.id === rid);
       if (!r || r.completed) return;
@@ -5462,6 +5587,7 @@ window.addCriticalAlert = addCriticalAlert;
     }
 
     function completeReminderFromPreview(id) {
+      if (!isAuthenticated()) return;
       const rid = Number(id);
       const idx = reminders.findIndex(x => x.id === rid);
       if (idx === -1) return;
@@ -5481,6 +5607,7 @@ window.addCriticalAlert = addCriticalAlert;
     }
 
     function openReminderModal() {
+      if (!isAuthenticated()) return;
       let username = '';
       if (selectedRowIndex !== null) {
         const rec = allRecords.find(r => r.sheetRow === selectedRowIndex);
@@ -5518,6 +5645,10 @@ window.addCriticalAlert = addCriticalAlert;
     function renderUserReminders(username) {
       const list = document.getElementById('userRemindersList');
       if (!list) return;
+      if (!isAuthenticated()) {
+        list.innerHTML = '';
+        return;
+      }
       const userReminders = reminders.filter(r =>
         (r.username || '').toLowerCase() === (username || '').toLowerCase() &&
         !r.completed &&
@@ -5532,6 +5663,7 @@ window.addCriticalAlert = addCriticalAlert;
     }
 
     function saveReminderFromModal() {
+      if (!isAuthenticated()) return;
       const username = (document.getElementById('reminderUsername') || {}).value || '';
       const text = (document.getElementById('reminderText') || {}).value.trim();
       const dueVal = (document.getElementById('reminderDue') || {}).value;
@@ -5576,7 +5708,10 @@ window.addCriticalAlert = addCriticalAlert;
     let currentReminderId = null;
 
     function showReminderNotification(reminder) {
-      if (!reminder) return;
+      if (!isAuthenticated() || !reminder) {
+        closeReminderNotification();
+        return;
+      }
       currentReminderId = reminder.id;
       const sub = document.getElementById('reminderNotifSub');
       const userEl = document.getElementById('reminderNotifUser');
@@ -5592,16 +5727,29 @@ window.addCriticalAlert = addCriticalAlert;
         userEl.style.display = reminder.username ? 'inline-block' : 'none';
       }
       if (msg) msg.textContent = reminder.text || 'Reminder';
-      if (overlay) overlay.classList.add('open');
+      if (overlay) {
+        overlay.hidden = false;
+        overlay.classList.add('open');
+      }
     }
 
     function closeReminderNotification() {
       const overlay = document.getElementById('reminderNotification');
       if (overlay) overlay.classList.remove('open');
+      const sub = document.getElementById('reminderNotifSub');
+      const userEl = document.getElementById('reminderNotifUser');
+      const msg = document.getElementById('reminderNotifMsg');
+      if (sub) sub.textContent = '';
+      if (userEl) {
+        userEl.textContent = '';
+        userEl.style.display = 'none';
+      }
+      if (msg) msg.textContent = '';
       currentReminderId = null;
     }
 
     function handleReminderAction(action) {
+      if (!isAuthenticated()) { closeReminderNotification(); return; }
       if (!currentReminderId) { closeReminderNotification(); return; }
       try {
         let stored = JSON.parse(localStorage.getItem(REMINDER_STORAGE_KEY) || '[]');
@@ -5635,6 +5783,10 @@ window.addCriticalAlert = addCriticalAlert;
     }
 
     function checkRemindersDue() {
+      if (!isAuthenticated()) {
+        closeReminderNotification();
+        return;
+      }
       try {
         const stored = JSON.parse(localStorage.getItem(REMINDER_STORAGE_KEY) || '[]');
         if (!Array.isArray(stored)) return;
@@ -5645,10 +5797,15 @@ window.addCriticalAlert = addCriticalAlert;
       } catch (e) {}
     }
 
-    setInterval(() => { checkRemindersDue(); renderReminderPreview(); }, 30000);
-    document.addEventListener('DOMContentLoaded', () => { checkRemindersDue(); renderReminderPreview(); });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { checkRemindersDue(); renderReminderPreview(); }
+      if (!isAuthenticated()) {
+        closeReminderNotification();
+        return;
+      }
+      if (document.visibilityState === 'visible') {
+        checkRemindersDue();
+        renderReminderPreview();
+      }
     });
 
     window.openReminderModal = openReminderModal;
