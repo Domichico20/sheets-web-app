@@ -377,6 +377,112 @@
       border-bottom: none;
     }
 
+    .admin-backup-desc {
+      font-size: 0.86rem;
+      color: var(--app-muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .admin-backup-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .admin-backup-select {
+      flex: 1 1 260px;
+      min-width: 220px;
+      padding: 10px 12px;
+      border: 1px solid #d6d6d6;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      min-height: 44px;
+      background: #fff;
+      color: var(--app-text);
+    }
+
+    .admin-mini-btn:disabled,
+    .admin-backup-select:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .admin-backup-progress {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .admin-backup-progress[hidden],
+    .admin-backup-status[hidden] {
+      display: none;
+    }
+
+    .admin-backup-progress-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--app-primary-dark);
+      margin-bottom: 8px;
+    }
+
+    .admin-backup-spinner {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      border-top-color: var(--app-primary);
+      animation: adminBackupSpin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes adminBackupSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .admin-backup-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .admin-backup-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--app-primary-dark) 0%, var(--app-primary-hover) 100%);
+      transition: width 0.2s ease;
+    }
+
+    .admin-backup-status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      font-weight: 600;
+    }
+
+    .admin-backup-status.is-success {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .admin-backup-status.is-error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
     /* Gear opens the Settings page. Hidden until an admin is on the main page, so other layouts stay the same. */
     .settings-gear-btn,
     .settings-back-btn {
@@ -2649,6 +2755,30 @@
         <div id="adminUserList" class="expirations-list"></div>
       </div>
 
+      <div id="adminBackupPanel" class="admin-only-panel">
+        <h3>Data Backup &amp; Export <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · read-only complete backup)</span></h3>
+        <p class="admin-backup-desc">Download a complete, read-only backup of all customer records, account profiles, subscriptions &amp; expirations, payment/AutoPay notes, app users, reminders, system settings, and activity history.</p>
+        <div class="admin-backup-controls">
+          <select id="backupFormat" class="admin-backup-select" aria-label="Backup export format">
+            <option value="xlsx">Excel (.xlsx) — Reviewing, filtering &amp; analyzing</option>
+            <option value="pdf">PDF (.pdf) — Viewing, printing &amp; recordkeeping</option>
+            <option value="csv">CSV (.csv) — Importing into other systems</option>
+            <option value="json">JSON (.json) — Complete structured backup</option>
+          </select>
+          <button type="button" id="downloadBackupBtn" class="admin-mini-btn admin-add" onclick="adminDownloadBackup()">Download Backup</button>
+        </div>
+        <div id="backupProgressWrap" class="admin-backup-progress" hidden aria-live="polite">
+          <div class="admin-backup-progress-head">
+            <span class="admin-backup-spinner" aria-hidden="true"></span>
+            <span id="backupProgressText">Preparing backup...</span>
+          </div>
+          <div class="admin-backup-bar">
+            <div id="backupProgressFill" class="admin-backup-bar-fill"></div>
+          </div>
+        </div>
+        <div id="backupStatusBanner" class="admin-backup-status" hidden role="status" aria-live="polite"></div>
+      </div>
+
       <div id="adminActivityPanel" class="admin-only-panel">
         <h3>Activity <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · records cannot be edited or deleted)</span></h3>
         <div id="activityLogList" class="expirations-list"></div>
@@ -3547,12 +3677,20 @@
       const clearIds = [
         'reminderNotifSub', 'reminderNotifUser', 'reminderNotifMsg',
         'reminderPreviewCalendar', 'reminderPreviewList', 'expirationsList',
-        'adminUserList', 'activityLogList', 'userRemindersList'
+        'adminUserList', 'activityLogList', 'userRemindersList',
+        'backupStatusBanner', 'backupProgressText'
       ];
       clearIds.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
       });
+      const bpWrap = document.getElementById('backupProgressWrap');
+      if (bpWrap) bpWrap.hidden = true;
+      const bsBanner = document.getElementById('backupStatusBanner');
+      if (bsBanner) {
+        bsBanner.hidden = true;
+        bsBanner.classList.remove('is-success', 'is-error');
+      }
       const notifUser = document.getElementById('reminderNotifUser');
       if (notifUser) notifUser.style.display = 'none';
       if (domCache.tbody) domCache.tbody.innerHTML = '';
@@ -3934,6 +4072,1124 @@
     window.adminAddUser = adminAddUser;
     window.adminDeleteUser = adminDeleteUser;
     window.adminSetPassword = adminSetPassword;
+
+    /* ---------- Admin Data Backup & Export (Read-Only, Admin Only) ---------- */
+    const BACKUP_FORMATS = {
+      pdf:  { label: 'PDF (.pdf)', ext: 'pdf', mime: 'application/pdf', logLabel: 'PDF' },
+      xlsx: { label: 'Excel (.xlsx)', ext: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', logLabel: 'Excel (.xlsx)' },
+      csv:  { label: 'CSV (.csv)', ext: 'csv', mime: 'text/csv;charset=utf-8', logLabel: 'CSV' },
+      json: { label: 'JSON (.json)', ext: 'json', mime: 'application/json;charset=utf-8', logLabel: 'JSON' }
+    };
+
+    let backupInProgress = false;
+
+    function backupUiTick() {
+      return new Promise(resolve => setTimeout(resolve, 25));
+    }
+
+    function setBackupProgress(visible, pct, text) {
+      const wrap = document.getElementById('backupProgressWrap');
+      const fill = document.getElementById('backupProgressFill');
+      const label = document.getElementById('backupProgressText');
+      if (wrap) wrap.hidden = !visible;
+      if (fill && pct != null) fill.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
+      if (label && text != null) label.textContent = text;
+    }
+
+    function setBackupStatus(kind, message) {
+      const el = document.getElementById('backupStatusBanner');
+      if (!el) return;
+      el.classList.remove('is-success', 'is-error');
+      if (!message) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+      }
+      el.classList.add(kind === 'error' ? 'is-error' : 'is-success');
+      el.textContent = message;
+      el.hidden = false;
+    }
+
+    function setBackupControlsDisabled(disabled) {
+      const btn = document.getElementById('downloadBackupBtn');
+      const sel = document.getElementById('backupFormat');
+      if (btn) {
+        btn.disabled = !!disabled;
+        btn.textContent = disabled ? 'Exporting...' : 'Download Backup';
+      }
+      if (sel) sel.disabled = !!disabled;
+    }
+
+    function formatBackupFileTimestamp(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${y}-${m}-${day}_${hh}-${mm}-${ss}`;
+    }
+
+    function extractCriticalAlertText(notesCell) {
+      const m = String(notesCell || '').match(/^\[CRITICAL_ALERT\]\s*(.+)$/m);
+      return m ? m[1].trim() : '';
+    }
+
+    function formatReadableDateTime(ms) {
+      if (ms == null || ms === '' || isNaN(Number(ms))) return '';
+      const d = new Date(Number(ms));
+      if (isNaN(d.getTime())) return '';
+      return formatActivityStamp(d);
+    }
+
+    async function fetchAllSheetRowsReadOnly() {
+      const fullRange = 'data!A1:Z';
+      const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(fullRange)}?fields=values&key=${apiKey}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Failed to fetch complete spreadsheet data (HTTP ' + res.status + ')');
+      const json = await res.json();
+      const values = Array.isArray(json && json.values) ? json.values : [];
+      const headers = values.length ? values[0].map(v => String(v || '')) : [];
+      const rows = [];
+      for (let i = 1; i < values.length; i++) {
+        rows.push({
+          sheetRow: i + 1,
+          values: Array.isArray(values[i]) ? values[i].map(v => v == null ? '' : String(v)) : []
+        });
+      }
+      return { headers, rows };
+    }
+
+    async function collectCompleteBackupData(onProgress) {
+      if (!isAuthenticated() || sessionRole !== 'admin') {
+        throw new Error('Only Administrators can generate system backups.');
+      }
+
+      const exportedAtDate = new Date();
+      let serverPayload = null;
+
+      if (onProgress) onProgress(15, '15% — Collecting system data (read-only)...');
+      await backupUiTick();
+
+      if (usersMode === 'server' && sessionToken) {
+        try {
+          const res = await fetch(scriptURL, {
+            method: 'POST',
+            body: new URLSearchParams({
+              action: 'exportbackup',
+              password: sessionPassword || APP_GATE_PASSWORD,
+              token: sessionToken
+            })
+          });
+          const parsed = parseScriptJson(await res.text());
+          if (parsed && parsed.ok) {
+            serverPayload = parsed;
+          } else if (parsed && !parsed.unknown && parsed.error && /admin|unauthorized/i.test(parsed.error)) {
+            throw new Error(parsed.error);
+          }
+        } catch (err) {
+          if (err && /only the admin/i.test(String(err.message || ''))) throw err;
+        }
+      }
+
+      let dataHeaders = [];
+      let rawDataRows = [];
+      let appUsers = [];
+      let activityEntries = [];
+      let additionalSheets = [];
+      let spreadsheetName = 'Google Sheets Manager';
+      let sheetTimezone = 'America/Chicago';
+
+      if (serverPayload) {
+        dataHeaders = Array.isArray(serverPayload.dataHeaders) ? serverPayload.dataHeaders : [];
+        rawDataRows = Array.isArray(serverPayload.dataRows) ? serverPayload.dataRows : [];
+        appUsers = Array.isArray(serverPayload.users) ? serverPayload.users : [];
+        activityEntries = Array.isArray(serverPayload.activityLog) ? serverPayload.activityLog : [];
+        additionalSheets = Array.isArray(serverPayload.additionalSheets) ? serverPayload.additionalSheets : [];
+        if (serverPayload.meta) {
+          spreadsheetName = serverPayload.meta.spreadsheetName || spreadsheetName;
+          sheetTimezone = serverPayload.meta.timezone || sheetTimezone;
+        }
+      } else {
+        if (onProgress) onProgress(30, '30% — Reading all customer and account records...');
+        await backupUiTick();
+        try {
+          const live = await fetchAllSheetRowsReadOnly();
+          dataHeaders = live.headers;
+          rawDataRows = live.rows;
+        } catch (err) {
+          if (Array.isArray(allRecords) && allRecords.length) {
+            dataHeaders = ['Username', 'Password', 'Email', 'Phone', 'Server', 'AutoPay', 'Notes', 'Helper', 'Expiration Date'];
+            rawDataRows = allRecords.map(rec => ({
+              sheetRow: rec.sheetRow,
+              values: normalizeSheetRow(rec.row).map(v => v == null ? '' : String(v))
+            }));
+          } else {
+            throw err;
+          }
+        }
+
+        if (usersMode === 'server' && sessionToken) {
+          try {
+            const uRes = await fetch(scriptURL, {
+              method: 'POST',
+              body: new URLSearchParams({
+                action: 'listusers',
+                password: sessionPassword || APP_GATE_PASSWORD,
+                token: sessionToken
+              })
+            });
+            const uData = parseScriptJson(await uRes.text());
+            if (uData && uData.ok && Array.isArray(uData.users)) appUsers = uData.users;
+          } catch (e) {}
+
+          try {
+            const aRes = await fetch(scriptURL, {
+              method: 'POST',
+              body: new URLSearchParams({
+                action: 'listactivity',
+                password: sessionPassword || APP_GATE_PASSWORD,
+                token: sessionToken
+              })
+            });
+            const aData = parseScriptJson(await aRes.text());
+            if (aData && aData.ok && Array.isArray(aData.entries)) {
+              activityEntries = aData.entries.map(line => ({ timestamp: null, actor: '', activity: String(line || '') }));
+            }
+          } catch (e) {}
+        } else {
+          appUsers = localUserView();
+          activityEntries = getLocalActivity().slice().reverse().map(line => ({
+            timestamp: null,
+            actor: '',
+            activity: String(line || '')
+          }));
+        }
+      }
+
+      if (onProgress) onProgress(50, '50% — Preserving relationships across records...');
+      await backupUiTick();
+
+      let storedReminders = [];
+      try {
+        const rawRem = JSON.parse(localStorage.getItem(REMINDER_STORAGE_KEY) || '[]');
+        if (Array.isArray(rawRem)) storedReminders = rawRem;
+      } catch (e) {}
+
+      const dismissalsRaw = getExpPanelDismissals();
+      const dismissedByRow = new Map();
+      dismissalsRaw.forEach(d => {
+        dismissedByRow.set(Number(d.sheetRow), String(d.expKey || ''));
+      });
+
+      const userToRow = new Map();
+      const rowToCustomer = new Map();
+      const extraHeaders = dataHeaders.slice(9).map((h, i) => String(h || ('Column ' + (i + 10))));
+
+      rawDataRows.forEach(item => {
+        const vals = Array.isArray(item.values) ? item.values : [];
+        const uname = String(vals[0] || '').trim();
+        const email = String(vals[2] || '').trim();
+        if (uname && !userToRow.has(uname.toLowerCase())) {
+          userToRow.set(uname.toLowerCase(), item.sheetRow);
+        }
+        rowToCustomer.set(Number(item.sheetRow), { username: uname, email: email });
+      });
+
+      const remindersByUser = new Map();
+      const normalizedReminders = storedReminders.map(r => {
+        const uname = String((r && r.username) || '').trim();
+        const key = uname.toLowerCase();
+        const linkedSheetRow = key && userToRow.has(key) ? userToRow.get(key) : null;
+        if (key) {
+          if (!remindersByUser.has(key)) remindersByUser.set(key, []);
+          remindersByUser.get(key).push(r.id);
+        }
+        return {
+          id: r && r.id != null ? r.id : '',
+          username: uname,
+          linkedSheetRow: linkedSheetRow,
+          text: String((r && r.text) || ''),
+          dueTimestamp: r && r.due != null && !isNaN(Number(r.due)) ? Number(r.due) : null,
+          dueFormatted: r && r.due != null && !isNaN(Number(r.due)) ? formatReadableDateTime(Number(r.due)) : '',
+          recurringMonthly: !!(r && r.recurring),
+          recurDay: r && r.recurring ? (Number(r.recurDay) || '') : '',
+          completed: !!(r && r.completed),
+          createdAtTimestamp: r && r.createdAt != null && !isNaN(Number(r.createdAt)) ? Number(r.createdAt) : null,
+          createdAtFormatted: r && r.createdAt != null && !isNaN(Number(r.createdAt)) ? formatReadableDateTime(Number(r.createdAt)) : ''
+        };
+      });
+
+      let activeAccounts = 0;
+      let expiredAccounts = 0;
+      let expiringSoon = 0;
+      let autoPayEnabled = 0;
+
+      const customers = rawDataRows.map(item => {
+        const vals = Array.isArray(item.values) ? item.values : [];
+        const normRow = normalizeSheetRow(vals);
+        const username = String(normRow[0] || '').trim();
+        const expRaw = normRow[COL_EXPIRATION] || '';
+        const expIso = expirationToInputValue(expRaw) || String(expRaw || '').trim();
+        const status = getLineAccountStatus(expRaw) || 'No Expiration';
+        const autoPay = normalizeAutoPayDisplay(normRow[COL_AUTOPAY]);
+        const notes = String(normRow[COL_NOTES] || '');
+        const criticalAlert = extractCriticalAlertText(notes);
+        const linkedIds = username && remindersByUser.has(username.toLowerCase())
+          ? remindersByUser.get(username.toLowerCase())
+          : [];
+        const isDismissed = dismissedByRow.has(Number(item.sheetRow)) &&
+          dismissedByRow.get(Number(item.sheetRow)) === expirationDayKey(expRaw);
+
+        if (status === 'Active') activeAccounts++;
+        else if (status === 'Expired') expiredAccounts++;
+        if (expRaw && isExpirationInUpcomingWindow(expRaw) && !isDismissed) expiringSoon++;
+        if (autoPay.toLowerCase() === 'yes') autoPayEnabled++;
+
+        const extraColumns = {};
+        for (let k = 0; k < extraHeaders.length; k++) {
+          extraColumns[extraHeaders[k]] = vals[9 + k] != null ? String(vals[9 + k]) : '';
+        }
+
+        return {
+          sheetRow: item.sheetRow,
+          username: username,
+          password: String(normRow[1] || ''),
+          email: String(normRow[2] || ''),
+          phone: String(normRow[3] || ''),
+          server: String(normRow[4] || ''),
+          autoPay: autoPay,
+          expirationDate: expIso,
+          accountStatus: status,
+          criticalAlert: criticalAlert,
+          notes: notes,
+          helper: String(normRow[COL_HELPER] || ''),
+          extraColumns: extraColumns,
+          linkedReminderCount: linkedIds.length,
+          linkedReminderIds: linkedIds,
+          dismissedFromUpcomingExpirations: isDismissed
+        };
+      });
+
+      const normalizedUsers = appUsers.map(u => ({
+        username: String((u && u.username) || ''),
+        role: u && u.role === 'admin' ? 'Admin' : 'User',
+        passwordStatus: 'Protected (hashed — not exported)'
+      }));
+
+      const normalizedDismissals = dismissalsRaw.map(d => {
+        const linked = rowToCustomer.get(Number(d.sheetRow)) || { username: '', email: '' };
+        return {
+          sheetRow: Number(d.sheetRow),
+          username: linked.username,
+          email: linked.email,
+          dismissedExpirationDate: String(d.expKey || '')
+        };
+      });
+
+      const normalizedActivity = activityEntries.map((entry, idx) => {
+        const sentence = typeof entry === 'string' ? entry : String((entry && entry.activity) || '');
+        const ts = typeof entry === 'object' && entry && entry.timestamp ? Number(entry.timestamp) : null;
+        let actor = typeof entry === 'object' && entry && entry.actor ? String(entry.actor) : '';
+        if (!actor && sentence) {
+          const firstWord = sentence.split(/\s+/)[0];
+          if (firstWord) actor = firstWord;
+        }
+        return {
+          index: idx + 1,
+          timestamp: ts,
+          dateTime: ts ? formatReadableDateTime(ts) : '',
+          actor: actor,
+          activity: sentence
+        };
+      });
+
+      const summary = {
+        totalCustomers: customers.length,
+        activeAccounts: activeAccounts,
+        expiredAccounts: expiredAccounts,
+        upcomingOrPastDueExpirations: expiringSoon,
+        autoPayEnabledCount: autoPayEnabled,
+        totalAppUsers: normalizedUsers.length,
+        totalReminders: normalizedReminders.length,
+        activeReminders: normalizedReminders.filter(r => !r.completed).length,
+        recurringMonthlyReminders: normalizedReminders.filter(r => r.recurringMonthly && !r.completed).length,
+        totalExpirationDismissals: normalizedDismissals.length,
+        totalActivityRecords: normalizedActivity.length,
+        additionalSheetCount: additionalSheets.length
+      };
+
+      const systemConfiguration = {
+        applicationName: document.title || 'Google Sheets Manager',
+        spreadsheetName: spreadsheetName,
+        spreadsheetId: sheetId,
+        primaryDataSheet: 'data',
+        activityLogSheet: 'ActivityLog',
+        timezone: sheetTimezone,
+        activityTimezone: 'America/Chicago',
+        storageMode: usersMode === 'server' && sessionToken ? 'Apps Script Server + Google Sheets' : 'Browser Local + Google Sheets',
+        tablePageRowLimit: ROW_LIMIT,
+        upcomingExpirationWindow: 'Includes past-due dates and up to 7 days ahead',
+        sensitiveCredentialsExcluded: true
+      };
+
+      return {
+        schemaVersion: '1.0',
+        metadata: {
+          exportedAtIso: exportedAtDate.toISOString(),
+          exportedAtReadable: formatActivityStamp(exportedAtDate),
+          exportedBy: sessionUser,
+          exporterRole: 'Administrator',
+          readOnlyBackup: true
+        },
+        summary: summary,
+        systemConfiguration: systemConfiguration,
+        dataHeaders: dataHeaders,
+        extraHeaders: extraHeaders,
+        appUsers: normalizedUsers,
+        customers: customers,
+        reminders: normalizedReminders,
+        expirationDismissals: normalizedDismissals,
+        activityLog: normalizedActivity,
+        additionalSheets: additionalSheets
+      };
+    }
+
+    function buildBackupTables(backup) {
+      const tables = [];
+
+      tables.push({
+        name: 'Summary & Config',
+        headers: ['Category', 'Field', 'Value'],
+        rows: [
+          ['Export', 'Exported At', backup.metadata.exportedAtReadable + ' (' + backup.metadata.exportedAtIso + ')'],
+          ['Export', 'Exported By', backup.metadata.exportedBy + ' (' + backup.metadata.exporterRole + ')'],
+          ['Export', 'Schema Version', backup.schemaVersion],
+          ['Export', 'Backup Mode', 'Read-Only Complete System Backup'],
+          ['Summary', 'Total Customer / Account Records', String(backup.summary.totalCustomers)],
+          ['Summary', 'Active Accounts', String(backup.summary.activeAccounts)],
+          ['Summary', 'Expired Accounts', String(backup.summary.expiredAccounts)],
+          ['Summary', 'Upcoming / Past-Due Expirations', String(backup.summary.upcomingOrPastDueExpirations)],
+          ['Summary', 'AutoPay Enabled Accounts', String(backup.summary.autoPayEnabledCount)],
+          ['Summary', 'App Users', String(backup.summary.totalAppUsers)],
+          ['Summary', 'Total Reminders (Active / Recurring)', `${backup.summary.totalReminders} (${backup.summary.activeReminders} active, ${backup.summary.recurringMonthlyReminders} monthly)`],
+          ['Summary', 'Expiration Panel Dismissals', String(backup.summary.totalExpirationDismissals)],
+          ['Summary', 'Activity Log Entries', String(backup.summary.totalActivityRecords)],
+          ['Summary', 'Additional Spreadsheet Tabs', String(backup.summary.additionalSheetCount)],
+          ['Configuration', 'Application Name', backup.systemConfiguration.applicationName],
+          ['Configuration', 'Spreadsheet Name', backup.systemConfiguration.spreadsheetName],
+          ['Configuration', 'Spreadsheet ID', backup.systemConfiguration.spreadsheetId],
+          ['Configuration', 'Primary Sheet Tab', backup.systemConfiguration.primaryDataSheet],
+          ['Configuration', 'Activity Log Sheet Tab', backup.systemConfiguration.activityLogSheet],
+          ['Configuration', 'Timezone', backup.systemConfiguration.timezone],
+          ['Configuration', 'Storage Mode', backup.systemConfiguration.storageMode],
+          ['Configuration', 'Table Page Size', String(backup.systemConfiguration.tablePageRowLimit)],
+          ['Configuration', 'Upcoming Expiration Window', backup.systemConfiguration.upcomingExpirationWindow],
+          ['Security', 'Admin / Support Password Hashes', 'Excluded (protected)']
+        ]
+      });
+
+      const hasHelperValues = backup.customers.some(c => c.helper && String(c.helper).trim() !== '');
+      const extraHeaders = Array.isArray(backup.extraHeaders) ? backup.extraHeaders : [];
+      const custHeaders = [
+        'Sheet Row', 'Username', 'Password', 'Email', 'Phone', 'Server',
+        'AutoPay', 'Expiration Date', 'Account Status', 'Critical Alert',
+        'Linked Reminders', 'Dismissed Expiration', 'Notes'
+      ];
+      if (hasHelperValues) custHeaders.push('Helper');
+      extraHeaders.forEach(h => custHeaders.push(h));
+
+      tables.push({
+        name: 'Customers & Accounts',
+        headers: custHeaders,
+        rows: backup.customers.map(c => {
+          const row = [
+            c.sheetRow,
+            c.username,
+            c.password,
+            c.email,
+            c.phone,
+            c.server,
+            c.autoPay,
+            c.expirationDate,
+            c.accountStatus,
+            c.criticalAlert,
+            c.linkedReminderCount ? `${c.linkedReminderCount} (${c.linkedReminderIds.join(', ')})` : '0',
+            c.dismissedFromUpcomingExpirations ? 'Yes' : 'No',
+            c.notes
+          ];
+          if (hasHelperValues) row.push(c.helper);
+          extraHeaders.forEach(h => row.push((c.extraColumns && c.extraColumns[h]) || ''));
+          return row;
+        })
+      });
+
+      tables.push({
+        name: 'App Users',
+        headers: ['Username', 'Role', 'Password Status'],
+        rows: backup.appUsers.map(u => [u.username, u.role, u.passwordStatus])
+      });
+
+      tables.push({
+        name: 'Reminders',
+        headers: ['Reminder ID', 'Customer Username', 'Linked Sheet Row', 'Reminder Text', 'Due Date', 'Recurring Monthly', 'Day of Month', 'Completed', 'Created At'],
+        rows: backup.reminders.map(r => [
+          r.id,
+          r.username,
+          r.linkedSheetRow != null ? r.linkedSheetRow : '',
+          r.text,
+          r.dueFormatted,
+          r.recurringMonthly ? 'Yes' : 'No',
+          r.recurDay,
+          r.completed ? 'Yes' : 'No',
+          r.createdAtFormatted
+        ])
+      });
+
+      tables.push({
+        name: 'Expiration Dismissals',
+        headers: ['Sheet Row', 'Customer Username', 'Email', 'Dismissed Expiration Date'],
+        rows: backup.expirationDismissals.map(d => [
+          d.sheetRow, d.username, d.email, d.dismissedExpirationDate
+        ])
+      });
+
+      tables.push({
+        name: 'Activity Log',
+        headers: ['#', 'Date & Time', 'Actor', 'Activity'],
+        rows: backup.activityLog.map(a => [a.index, a.dateTime, a.actor, a.activity])
+      });
+
+      (backup.additionalSheets || []).forEach(sheet => {
+        tables.push({
+          name: 'Sheet - ' + String(sheet.name || 'Extra'),
+          headers: Array.isArray(sheet.headers) && sheet.headers.length ? sheet.headers : ['Value'],
+          rows: Array.isArray(sheet.rows) ? sheet.rows : []
+        });
+      });
+
+      return tables;
+    }
+
+    function buildBackupJsonBlob(backup) {
+      return new Blob([JSON.stringify(backup, null, 2)], { type: BACKUP_FORMATS.json.mime });
+    }
+
+    function csvEscapeCell(val) {
+      const s = val == null ? '' : String(val);
+      if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+
+    function buildBackupCsvBlob(backup) {
+      const tables = buildBackupTables(backup);
+      const lines = [];
+      tables.forEach((tbl, idx) => {
+        if (idx > 0) lines.push('');
+        lines.push(csvEscapeCell('=== ' + tbl.name.toUpperCase() + ' ==='));
+        lines.push(tbl.headers.map(csvEscapeCell).join(','));
+        if (!tbl.rows.length) {
+          lines.push(csvEscapeCell('(No records)'));
+        } else {
+          tbl.rows.forEach(row => {
+            lines.push(row.map(csvEscapeCell).join(','));
+          });
+        }
+      });
+      return new Blob(['\uFEFF' + lines.join('\r\n')], { type: BACKUP_FORMATS.csv.mime });
+    }
+
+    /* ---------- Pure client-side Excel (.xlsx) generator (OOXML + ZIP STORE) ---------- */
+    const CRC32_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32Bytes(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildZipBlob(entries, mimeType) {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+      const now = new Date();
+      const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+      const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+      entries.forEach(entry => {
+        const nameBytes = enc.encode(entry.name);
+        const dataBytes = entry.data instanceof Uint8Array ? entry.data : enc.encode(String(entry.data || ''));
+        const crc = crc32Bytes(dataBytes);
+
+        const localHeader = new ArrayBuffer(30 + nameBytes.length);
+        const lv = new DataView(localHeader);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        new Uint8Array(localHeader, 30).set(nameBytes);
+        localParts.push(new Uint8Array(localHeader), dataBytes);
+
+        const centralHeader = new ArrayBuffer(46 + nameBytes.length);
+        const cv = new DataView(centralHeader);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        new Uint8Array(centralHeader, 46).set(nameBytes);
+        centralParts.push(new Uint8Array(centralHeader));
+
+        offset += 30 + nameBytes.length + dataBytes.length;
+      });
+
+      let centralSize = 0;
+      centralParts.forEach(p => { centralSize += p.length; });
+
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: mimeType });
+    }
+
+    function xmlEscape(val) {
+      return String(val == null ? '' : val)
+        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function xlsxColName(index) {
+      let n = index + 1;
+      let s = '';
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        s = String.fromCharCode(65 + rem) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    }
+
+    function sanitizeExcelSheetName(name, usedNames) {
+      let base = String(name || 'Sheet').replace(/[:\\/?*\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!base) base = 'Sheet';
+      base = base.slice(0, 31);
+      let candidate = base;
+      let n = 2;
+      while (usedNames.has(candidate.toLowerCase())) {
+        const suffix = ' ' + n;
+        candidate = base.slice(0, 31 - suffix.length) + suffix;
+        n++;
+      }
+      usedNames.add(candidate.toLowerCase());
+      return candidate;
+    }
+
+    function buildWorksheetXml(headers, rows) {
+      const colCount = Math.max(1, headers.length);
+      const colWidths = headers.map(h => Math.min(48, Math.max(12, String(h || '').length + 4)));
+      const sampleCount = Math.min(rows.length, 200);
+      for (let r = 0; r < sampleCount; r++) {
+        for (let c = 0; c < colCount; c++) {
+          const text = String((rows[r] && rows[r][c]) != null ? rows[r][c] : '');
+          const firstLineLen = text.split(/\r?\n/)[0].length;
+          if (firstLineLen + 3 > colWidths[c]) colWidths[c] = Math.min(50, firstLineLen + 3);
+        }
+      }
+
+      const parts = [];
+      parts.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
+      parts.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
+      parts.push('<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>');
+      parts.push('<cols>');
+      for (let c = 0; c < colCount; c++) {
+        parts.push(`<col min="${c + 1}" max="${c + 1}" width="${colWidths[c]}" customWidth="1"/>`);
+      }
+      parts.push('</cols><sheetData>');
+
+      parts.push('<row r="1" ht="22" customHeight="1">');
+      for (let c = 0; c < colCount; c++) {
+        const ref = xlsxColName(c) + '1';
+        parts.push(`<c r="${ref}" t="inlineStr" s="1"><is><t xml:space="preserve">${xmlEscape(headers[c] || '')}</t></is></c>`);
+      }
+      parts.push('</row>');
+
+      for (let r = 0; r < rows.length; r++) {
+        const rowNum = r + 2;
+        const rowArr = rows[r] || [];
+        parts.push(`<row r="${rowNum}">`);
+        for (let c = 0; c < colCount; c++) {
+          const val = rowArr[c];
+          if (val == null || val === '') continue;
+          const ref = xlsxColName(c) + rowNum;
+          if (typeof val === 'number' && isFinite(val)) {
+            parts.push(`<c r="${ref}" t="n" s="2"><v>${val}</v></c>`);
+          } else {
+            parts.push(`<c r="${ref}" t="inlineStr" s="2"><is><t xml:space="preserve">${xmlEscape(val)}</t></is></c>`);
+          }
+        }
+        parts.push('</row>');
+      }
+
+      parts.push('</sheetData>');
+      const lastCol = xlsxColName(colCount - 1);
+      const lastRow = Math.max(1, rows.length + 1);
+      parts.push(`<autoFilter ref="A1:${lastCol}${lastRow}"/>`);
+      parts.push('</worksheet>');
+      return parts.join('');
+    }
+
+    function buildBackupXlsxBlob(backup) {
+      const tables = buildBackupTables(backup);
+      const usedNames = new Set();
+      const sheets = tables.map((tbl, i) => ({
+        id: i + 1,
+        name: sanitizeExcelSheetName(tbl.name, usedNames),
+        xml: buildWorksheetXml(tbl.headers, tbl.rows)
+      }));
+
+      const contentTypes = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+        '<Default Extension="xml" ContentType="application/xml"/>',
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+        ...sheets.map(s => `<Override PartName="/xl/worksheets/sheet${s.id}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`),
+        '</Types>'
+      ].join('');
+
+      const rootRels = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>',
+        '</Relationships>'
+      ].join('');
+
+      const workbookXml = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">',
+        '<sheets>',
+        ...sheets.map(s => `<sheet name="${xmlEscape(s.name)}" sheetId="${s.id}" r:id="rId${s.id}"/>`),
+        '</sheets></workbook>'
+      ].join('');
+
+      const workbookRels = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+        ...sheets.map(s => `<Relationship Id="rId${s.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${s.id}.xml"/>`),
+        `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`,
+        '</Relationships>'
+      ].join('');
+
+      const stylesXml = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+        '<fonts count="2">',
+        '<font><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/></font>',
+        '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>',
+        '</fonts>',
+        '<fills count="3">',
+        '<fill><patternFill patternType="none"/></fill>',
+        '<fill><patternFill patternType="gray125"/></fill>',
+        '<fill><patternFill patternType="solid"><fgColor rgb="FF1E3A8A"/><bgColor indexed="64"/></patternFill></fill>',
+        '</fills>',
+        '<borders count="2">',
+        '<border><left/><right/><top/><bottom/><diagonal/></border>',
+        '<border><left style="thin"><color rgb="FFE2E8F0"/></left><right style="thin"><color rgb="FFE2E8F0"/></right><top style="thin"><color rgb="FFE2E8F0"/></top><bottom style="thin"><color rgb="FFE2E8F0"/></bottom><diagonal/></border>',
+        '</borders>',
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
+        '<cellXfs count="3">',
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>',
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>',
+        '</cellXfs>',
+        '</styleSheet>'
+      ].join('');
+
+      const files = [
+        { name: '[Content_Types].xml', data: contentTypes },
+        { name: '_rels/.rels', data: rootRels },
+        { name: 'xl/workbook.xml', data: workbookXml },
+        { name: 'xl/_rels/workbook.xml.rels', data: workbookRels },
+        { name: 'xl/styles.xml', data: stylesXml },
+        ...sheets.map(s => ({ name: `xl/worksheets/sheet${s.id}.xml`, data: s.xml }))
+      ];
+
+      return buildZipBlob(files, BACKUP_FORMATS.xlsx.mime);
+    }
+
+    /* ---------- Pure client-side PDF 1.4 generator (Letter Landscape) ---------- */
+    function pdfWinAnsiEncode(str) {
+      const s = String(str == null ? '' : str)
+        .replace(/[\r\n\t]+/g, ' ')
+        .replace(/\u2014/g, '-')
+        .replace(/\u2013/g, '-')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/\u2022/g, '*')
+        .replace(/\u00B7/g, '-')
+        .replace(/\u2026/g, '...');
+      let out = '';
+      for (let i = 0; i < s.length; i++) {
+        const code = s.charCodeAt(i);
+        if (code === 40 || code === 41 || code === 92) {
+          out += '\\' + s[i];
+        } else if (code >= 32 && code <= 126) {
+          out += s[i];
+        } else if (code >= 160 && code <= 255) {
+          out += '\\' + code.toString(8).padStart(3, '0');
+        }
+      }
+      return out;
+    }
+
+    function pdfWrapText(text, maxChars) {
+      const clean = String(text == null ? '' : text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const limit = Math.max(4, Math.floor(maxChars));
+      const result = [];
+      clean.split('\n').forEach(para => {
+        const trimmed = para.trim();
+        if (!trimmed) return;
+        const words = trimmed.split(/\s+/);
+        let line = '';
+        words.forEach(word => {
+          if (word.length > limit) {
+            if (line) { result.push(line); line = ''; }
+            for (let i = 0; i < word.length; i += limit) {
+              const chunk = word.slice(i, i + limit);
+              if (chunk.length === limit) result.push(chunk);
+              else line = chunk;
+            }
+          } else if (!line) {
+            line = word;
+          } else if (line.length + 1 + word.length <= limit) {
+            line += ' ' + word;
+          } else {
+            result.push(line);
+            line = word;
+          }
+        });
+        if (line) result.push(line);
+      });
+      return result.length ? result : [''];
+    }
+
+    function computePdfColWidths(headers, rows, totalWidth) {
+      const n = Math.max(1, headers.length);
+      const weights = headers.map((h, c) => {
+        const hl = String(h || '').toLowerCase();
+        if (hl === '#' || hl === 'sheet row' || hl === 'linked sheet row') return 0.55;
+        if (hl === 'autopay' || hl === 'role' || hl === 'completed' || hl === 'day of month') return 0.65;
+        if (hl === 'server' || hl === 'account status' || hl === 'recurring monthly') return 0.85;
+        if (hl === 'notes' || hl === 'activity' || hl === 'value' || hl === 'reminder text') return 2.8;
+        if (hl === 'email' || hl === 'critical alert') return 1.5;
+        let avg = String(h || '').length;
+        const sample = Math.min(rows.length, 40);
+        for (let r = 0; r < sample; r++) {
+          avg = Math.max(avg, Math.min(36, String((rows[r] && rows[r][c]) || '').length));
+        }
+        return Math.max(0.75, Math.min(2.2, avg / 14));
+      });
+      const sum = weights.reduce((a, b) => a + b, 0) || n;
+      return weights.map(w => (w / sum) * totalWidth);
+    }
+
+    function buildBackupPdfBlob(backup) {
+      const PAGE_W = 792;
+      const PAGE_H = 612;
+      const MARGIN = 32;
+      const CONTENT_W = PAGE_W - MARGIN * 2;
+      const FOOTER_Y = 26;
+      const TOP_Y = PAGE_H - MARGIN;
+
+      const pages = [];
+      let cmds = [];
+      let curY = TOP_Y;
+
+      function startPage() {
+        if (cmds.length) pages.push(cmds);
+        cmds = [];
+        curY = TOP_Y;
+      }
+
+      function drawRect(x, yTop, w, h, fillRgb, strokeRgb) {
+        const yBottom = yTop - h;
+        if (fillRgb) {
+          cmds.push(`${fillRgb} rg ${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+        }
+        if (strokeRgb) {
+          cmds.push(`${strokeRgb} RG 0.4 w ${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+        }
+      }
+
+      function drawText(x, yBaseline, text, fontKey, size, rgb) {
+        const enc = pdfWinAnsiEncode(text);
+        if (!enc) return;
+        cmds.push(`BT /${fontKey} ${size} Tf ${rgb} rg 1 0 0 1 ${x.toFixed(2)} ${yBaseline.toFixed(2)} Tm (${enc}) Tj ET`);
+      }
+
+      // Page 1 header banner
+      drawRect(MARGIN, curY, CONTENT_W, 44, '0.118 0.227 0.541', null);
+      drawText(MARGIN + 14, curY - 19, 'Complete System Data Backup', 'F2', 14, '1 1 1');
+      drawText(
+        MARGIN + 14,
+        curY - 34,
+        `Exported by ${backup.metadata.exportedBy} on ${backup.metadata.exportedAtReadable}  |  Read-Only Snapshot`,
+        'F1',
+        8.5,
+        '0.88 0.92 1'
+      );
+      curY -= 56;
+
+      const tables = buildBackupTables(backup);
+
+      tables.forEach(tbl => {
+        const fontSize = tbl.headers.length > 9 ? 6.6 : 7.8;
+        const lineHeight = fontSize + 2.4;
+        const padX = 3.5;
+        const padY = 3.5;
+        const colWidths = computePdfColWidths(tbl.headers, tbl.rows, CONTENT_W);
+        const charWidthFactor = fontSize * 0.54;
+
+        function drawSectionHeader(continued) {
+          if (curY - 46 < FOOTER_Y) startPage();
+          const title = tbl.name + (continued ? ' (continued)' : ` (${tbl.rows.length} records)`);
+          drawText(MARGIN, curY - 11, title, 'F2', 10.5, '0.059 0.090 0.165');
+          curY -= 17;
+
+          const headLines = tbl.headers.map((h, c) =>
+            pdfWrapText(h, (colWidths[c] - padX * 2) / charWidthFactor)
+          );
+          const maxHeadLines = Math.max(1, ...headLines.map(a => a.length));
+          const headH = maxHeadLines * lineHeight + padY * 2;
+          drawRect(MARGIN, curY, CONTENT_W, headH, '0.118 0.227 0.541', '0.118 0.227 0.541');
+          let x = MARGIN;
+          for (let c = 0; c < tbl.headers.length; c++) {
+            headLines[c].forEach((ln, li) => {
+              drawText(x + padX, curY - padY - fontSize - li * lineHeight + 1, ln, 'F2', fontSize, '1 1 1');
+            });
+            x += colWidths[c];
+          }
+          curY -= headH;
+        }
+
+        drawSectionHeader(false);
+
+        if (!tbl.rows.length) {
+          if (curY - 18 < FOOTER_Y) { startPage(); drawSectionHeader(true); }
+          drawRect(MARGIN, curY, CONTENT_W, 18, '0.973 0.980 0.988', '0.886 0.910 0.941');
+          drawText(MARGIN + 6, curY - 12, 'No records in this section.', 'F1', fontSize, '0.392 0.455 0.545');
+          curY -= 26;
+          return;
+        }
+
+        tbl.rows.forEach((rowArr, rIdx) => {
+          const wrappedCols = tbl.headers.map((_, c) => {
+            const val = rowArr[c] != null ? String(rowArr[c]) : '';
+            return pdfWrapText(val, (colWidths[c] - padX * 2) / charWidthFactor);
+          });
+          const totalRowLines = Math.max(1, ...wrappedCols.map(a => a.length));
+          const maxChunkLines = Math.max(1, Math.floor((PAGE_H - MARGIN * 2 - 70) / lineHeight));
+
+          for (let lineStart = 0; lineStart < totalRowLines; lineStart += maxChunkLines) {
+            const chunkLines = Math.min(maxChunkLines, totalRowLines - lineStart);
+            const rowH = chunkLines * lineHeight + padY * 2;
+
+            if (curY - rowH < FOOTER_Y + 8) {
+              startPage();
+              drawSectionHeader(true);
+            }
+
+            const fill = (rIdx % 2 === 1) ? '0.973 0.980 0.988' : '1 1 1';
+            drawRect(MARGIN, curY, CONTENT_W, rowH, fill, '0.886 0.910 0.941');
+
+            let x = MARGIN;
+            for (let c = 0; c < tbl.headers.length; c++) {
+              const lines = wrappedCols[c].slice(lineStart, lineStart + chunkLines);
+              lines.forEach((ln, li) => {
+                drawText(x + padX, curY - padY - fontSize - li * lineHeight + 1, ln, 'F1', fontSize, '0.059 0.090 0.165');
+              });
+              x += colWidths[c];
+            }
+            curY -= rowH;
+          }
+        });
+
+        curY -= 14;
+      });
+
+      if (cmds.length) pages.push(cmds);
+      if (!pages.length) pages.push([]);
+
+      // Add footers with page numbers
+      const totalPages = pages.length;
+      pages.forEach((pageCmds, i) => {
+        const footerLeft = pdfWinAnsiEncode(`${backup.systemConfiguration.applicationName} — Data Backup`);
+        const footerRight = pdfWinAnsiEncode(`Page ${i + 1} of ${totalPages}`);
+        pageCmds.push(`0.886 0.910 0.941 RG 0.5 w ${MARGIN} ${(FOOTER_Y + 8).toFixed(2)} m ${(PAGE_W - MARGIN).toFixed(2)} ${(FOOTER_Y + 8).toFixed(2)} l S`);
+        pageCmds.push(`BT /F1 7.5 Tf 0.392 0.455 0.545 rg 1 0 0 1 ${MARGIN} ${(FOOTER_Y - 2).toFixed(2)} Tm (${footerLeft}) Tj ET`);
+        pageCmds.push(`BT /F1 7.5 Tf 0.392 0.455 0.545 rg 1 0 0 1 ${(PAGE_W - MARGIN - 60).toFixed(2)} ${(FOOTER_Y - 2).toFixed(2)} Tm (${footerRight}) Tj ET`);
+      });
+
+      // Assemble PDF 1.4 objects
+      // Obj 1: Catalog, Obj 2: Pages, Obj 3: Helvetica, Obj 4: Helvetica-Bold
+      // For each page i: Obj (5 + 2*i) = Page, Obj (6 + 2*i) = Content stream
+      const objects = [];
+      objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+      const kids = pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ');
+      objects.push(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>\nendobj\n`);
+      objects.push('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n');
+      objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n');
+
+      pages.forEach((pageCmds, i) => {
+        const pageObjNum = 5 + i * 2;
+        const streamObjNum = 6 + i * 2;
+        const streamStr = pageCmds.join('\n') + '\n';
+        objects.push(
+          `${pageObjNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${streamObjNum} 0 R >>\nendobj\n`
+        );
+        objects.push(
+          `${streamObjNum} 0 obj\n<< /Length ${streamStr.length} >>\nstream\n${streamStr}endstream\nendobj\n`
+        );
+      });
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach(obj => {
+        offsets.push(pdf.length);
+        pdf += obj;
+      });
+      const xrefOffset = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n`;
+      pdf += '0000000000 65535 f \n';
+      for (let i = 1; i < offsets.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      }
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+      // Convert byte-for-byte (Latin-1 / WinAnsi safe)
+      const bytes = new Uint8Array(pdf.length);
+      for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xFF;
+      return new Blob([bytes], { type: BACKUP_FORMATS.pdf.mime });
+    }
+
+    function triggerBackupDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); } catch (e) {}
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+
+    async function adminDownloadBackup() {
+      if (!isAuthenticated() || sessionRole !== 'admin') return;
+      if (backupInProgress) return;
+
+      const sel = document.getElementById('backupFormat');
+      const formatKey = sel && BACKUP_FORMATS[sel.value] ? sel.value : 'xlsx';
+      const fmt = BACKUP_FORMATS[formatKey];
+
+      const confirmed = confirm(
+        `Start a complete Data Backup & Export in ${fmt.label} format?\n\n` +
+        'This read-only backup includes all customer records, account details, expirations, app users, reminders, system settings, and activity history without changing any existing data.'
+      );
+      if (!confirmed) return;
+
+      backupInProgress = true;
+      setBackupControlsDisabled(true);
+      setBackupStatus('', '');
+      setBackupProgress(true, 5, '5% — Verifying administrator access...');
+
+      try {
+        await backupUiTick();
+        const backup = await collectCompleteBackupData((pct, msg) => {
+          setBackupProgress(true, pct, msg);
+        });
+
+        setBackupProgress(true, 75, `75% — Generating ${fmt.label} backup file...`);
+        await backupUiTick();
+
+        let blob;
+        if (formatKey === 'json') blob = buildBackupJsonBlob(backup);
+        else if (formatKey === 'csv') blob = buildBackupCsvBlob(backup);
+        else if (formatKey === 'xlsx') blob = buildBackupXlsxBlob(backup);
+        else blob = buildBackupPdfBlob(backup);
+
+        setBackupProgress(true, 90, '90% — Starting file download...');
+        await backupUiTick();
+
+        const filename = `system-backup_${formatBackupFileTimestamp(new Date())}.${fmt.ext}`;
+        triggerBackupDownload(blob, filename);
+
+        setBackupProgress(true, 96, '96% — Recording backup in Activity Log...');
+        logActivity(`exported a complete data backup (${fmt.logLabel})`);
+        await backupUiTick();
+
+        setBackupProgress(true, 100, '100% — Backup complete.');
+        setBackupStatus(
+          'success',
+          `Backup downloaded: ${filename} (${backup.summary.totalCustomers} customer records, ${backup.summary.totalAppUsers} users, ${backup.summary.totalReminders} reminders, ${backup.summary.totalActivityRecords} activity entries).`
+        );
+        setTimeout(() => setBackupProgress(false, 0, ''), 1200);
+      } catch (err) {
+        console.error('Data backup failed:', err);
+        setBackupProgress(false, 0, '');
+        setBackupStatus('error', 'Backup export failed: ' + (err && err.message ? err.message : String(err)));
+      } finally {
+        backupInProgress = false;
+        setBackupControlsDisabled(false);
+      }
+    }
+
+    window.adminDownloadBackup = adminDownloadBackup;
 
     /* ---------- Helpers (formatting + search) ---------- */
     const TS_REGEX = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s\d{1,2},\s\d{4},?\s\d{2}:\d{2}\s(?:AM|PM)/;

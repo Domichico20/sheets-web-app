@@ -42,6 +42,7 @@ function doPost(e) {
     if (action === 'setpassword') return jsonOut(setUserPassword_(p));
     if (action === 'log') return jsonOut(logClientActivity_(p));
     if (action === 'listactivity') return jsonOut(listActivity_(p));
+    if (action === 'exportbackup') return jsonOut(exportBackup_(p));
     if (action === 'editactivity' || action === 'deleteactivity' || action === 'clearactivity') {
       return jsonOut({ ok: false, error: 'Activity records cannot be edited or deleted.' });
     }
@@ -401,4 +402,125 @@ function listActivity_(p) {
     if (sentence) entries.push(sentence);
   }
   return { ok: true, entries: entries };
+}
+
+function getBackupTz_() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (ss && ss.getSpreadsheetTimeZone) {
+      var sheetTz = ss.getSpreadsheetTimeZone();
+      if (sheetTz) return sheetTz;
+    }
+  } catch (err) {}
+  return Session.getScriptTimeZone() || ACTIVITY_TZ;
+}
+
+function serializeCell_(val, colIndex) {
+  if (val == null || val === '') return '';
+  if (colIndex === 8) return normalizeExpiration_(val);
+  if (val instanceof Date) {
+    if (isNaN(val.getTime())) return '';
+    return Utilities.formatDate(val, getBackupTz_(), 'yyyy-MM-dd HH:mm:ss');
+  }
+  return String(val);
+}
+
+function exportBackup_(p) {
+  var admin = requireAdmin_(p);
+  if (!admin) return { ok: false, error: 'Only the Admin can export backups.' };
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var dataSheet = ss.getSheetByName(SHEET_NAME);
+  var dataHeaders = [];
+  var dataRows = [];
+
+  if (dataSheet) {
+    var lastRow = dataSheet.getLastRow();
+    var lastCol = Math.max(9, dataSheet.getLastColumn());
+    if (lastRow >= 1) {
+      var raw = dataSheet.getRange(1, 1, lastRow, lastCol).getValues();
+      for (var c = 0; c < raw[0].length; c++) {
+        dataHeaders.push(String(raw[0][c] || ''));
+      }
+      for (var r = 1; r < raw.length; r++) {
+        var rowOut = [];
+        for (var j = 0; j < raw[r].length; j++) {
+          rowOut.push(serializeCell_(raw[r][j], j));
+        }
+        dataRows.push({ sheetRow: r + 1, values: rowOut });
+      }
+    }
+  }
+
+  var activityEntries = [];
+  var actSheet = ss.getSheetByName(ACTIVITY_SHEET_NAME);
+  if (actSheet) {
+    var actLast = actSheet.getLastRow();
+    if (actLast >= 2) {
+      var actVals = actSheet.getRange(2, 1, actLast - 1, 3).getValues();
+      for (var a = actVals.length - 1; a >= 0; a--) {
+        var ts = Number(actVals[a][0]);
+        var actor = String(actVals[a][1] || '').trim();
+        var sentence = String(actVals[a][2] || '').trim();
+        if (sentence || actor) {
+          activityEntries.push({
+            timestamp: isFinite(ts) && ts > 0 ? ts : null,
+            actor: actor,
+            activity: sentence
+          });
+        }
+      }
+    }
+  }
+
+  var rawUsers = readUserRecords_();
+  var users = [];
+  var hasAdmin = false;
+  for (var u = 0; u < rawUsers.length; u++) {
+    if (!rawUsers[u] || !rawUsers[u].username) continue;
+    var role = rawUsers[u].role === 'admin' ? 'admin' : 'user';
+    if (role === 'admin') hasAdmin = true;
+    users.push({ username: String(rawUsers[u].username), role: role });
+  }
+  if (!hasAdmin) {
+    users.unshift({ username: 'Admin', role: 'admin' });
+  }
+
+  var additionalSheets = [];
+  var allSheets = ss.getSheets();
+  for (var s = 0; s < allSheets.length; s++) {
+    var sheet = allSheets[s];
+    var name = sheet.getName();
+    if (name === SHEET_NAME || name === ACTIVITY_SHEET_NAME) continue;
+    var sLastRow = sheet.getLastRow();
+    var sLastCol = sheet.getLastColumn();
+    if (sLastRow < 1 || sLastCol < 1) {
+      additionalSheets.push({ name: name, headers: [], rows: [] });
+      continue;
+    }
+    var disp = sheet.getRange(1, 1, sLastRow, sLastCol).getDisplayValues();
+    additionalSheets.push({
+      name: name,
+      headers: disp[0] || [],
+      rows: disp.slice(1)
+    });
+  }
+
+  return {
+    ok: true,
+    meta: {
+      spreadsheetName: ss.getName(),
+      timezone: getBackupTz_(),
+      activityTimezone: ACTIVITY_TZ,
+      sheetName: SHEET_NAME,
+      activitySheetName: ACTIVITY_SHEET_NAME,
+      exportedBy: admin.username,
+      exportedAt: new Date().toISOString()
+    },
+    dataHeaders: dataHeaders,
+    dataRows: dataRows,
+    users: users,
+    activityLog: activityEntries,
+    additionalSheets: additionalSheets
+  };
 }
