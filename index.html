@@ -377,6 +377,29 @@
       border-bottom: none;
     }
 
+    .activity-summary {
+      font-weight: 500;
+      color: var(--app-text);
+    }
+
+    .activity-changes {
+      margin: 6px 0 2px 0;
+      padding-left: 18px;
+      color: var(--app-muted);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    .activity-changes li {
+      margin: 2px 0;
+      word-break: break-word;
+    }
+
+    .activity-change-field {
+      font-weight: 600;
+      color: var(--app-text);
+    }
+
     .admin-backup-desc {
       font-size: 0.86rem;
       color: var(--app-muted);
@@ -3213,6 +3236,17 @@
       '1y': '1 year'
     };
 
+    const EXTENSION_ACTIVITY_LABELS = {
+      '24h': '1 day (24 hours)',
+      '48h': '2 days (48 hours)',
+      '1w': '1 week',
+      '2w': '2 weeks',
+      '1m': '1 month',
+      '3m': '3 months',
+      '6m': '6 months',
+      '1y': '1 year'
+    };
+
     function isValidCalendarYmd(year, month, day) {
       if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
       if (month < 1 || month > 12 || day < 1 || day > 31) return false;
@@ -3406,9 +3440,23 @@
           break;
         case 'edit':
           if (lastChange.data && selectedRowIndex) {
+            const beforeRestore = {
+              username: domCache.username ? domCache.username.value.trim() : '',
+              password: domCache.password ? domCache.password.value.trim() : '',
+              email: domCache.email ? domCache.email.value.trim() : '',
+              phone: domCache.phone ? domCache.phone.value.trim() : '',
+              server: domCache.server ? domCache.server.value.trim() : '',
+              autoPay: formAutoPayValue(),
+              expirationDate: formExpirationValue(),
+              notes: selectedRawNotes || ''
+            };
             restoreRowData(lastChange.data);
             selectedRawNotes = lastChange.data.notes || '';
-            logActivity('restored row data for ' + contactLabel(lastChange.data.username, selectedRowIndex));
+            const restoreChanges = buildAccountUpdateChanges(beforeRestore, lastChange.data, { compareNotesDirectly: true });
+            logActivity(
+              'restored form data for account ' + contactLabel(lastChange.data.username || beforeRestore.username, selectedRowIndex),
+              restoreChanges.length ? restoreChanges : ['No field differences detected.']
+            );
             alert('Row data restored');
           } else {
             alert('Select a row first to restore.');
@@ -3532,16 +3580,271 @@
         timeZone: 'America/Chicago', month: 'long', day: 'numeric', year: 'numeric'
       }).format(d);
       const timePart = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', hour12: true
+        timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
       }).format(d);
       return datePart + ', at ' + timePart;
     }
 
     function contactLabel(name, row) {
-      const who = String(name || '').trim() || 'contact';
+      const who = String(name || '').trim() || 'Unknown Account';
       const rowNum = Number(row);
-      if (Number.isFinite(rowNum) && rowNum > 0) return who + ' (row ' + rowNum + ')';
+      if (Number.isFinite(rowNum) && rowNum > 0) return who + ' (Row ID: ' + rowNum + ')';
       return who;
+    }
+
+    function findRowIdByUsername(username) {
+      const key = String(username || '').trim().toLowerCase();
+      if (!key || !Array.isArray(allRecords)) return null;
+      const rec = allRecords.find(r => r && r.row && String(r.row[0] || '').trim().toLowerCase() === key);
+      return rec ? rec.sheetRow : null;
+    }
+
+    function formatActivityDateSlash(cell) {
+      const parts = parseExpirationYmdParts(cell);
+      if (parts) return formatYmdSlash(parts);
+      return String(cell || '').trim();
+    }
+
+    function formatActivityTextSnippet(text, maxLen = 140) {
+      const clean = String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!clean) return '';
+      if (clean.length <= maxLen) return clean;
+      return clean.slice(0, maxLen - 1).trimEnd() + '…';
+    }
+
+    function extractCriticalAlertText(notes) {
+      const raw = String(notes || '');
+      const m = raw.match(/^\[CRITICAL_ALERT\]\s*(.+)$/m);
+      return m && m[1] ? m[1].trim() : '';
+    }
+
+    function stripCriticalAlertLines(notes) {
+      return String(notes || '')
+        .split('\n')
+        .filter(line => !line.startsWith('[CRITICAL_ALERT]'))
+        .join('\n')
+        .trim();
+    }
+
+    function describeFieldChange(label, prevVal, nextVal) {
+      const prev = String(prevVal || '').trim();
+      const next = String(nextVal || '').trim();
+      if (prev === next) return null;
+      if (!prev && next) return `${label}: Set to ${next}.`;
+      if (prev && !next) return `${label}: Removed (was ${prev}).`;
+      return `${label}: Changed from ${prev} to ${next}.`;
+    }
+
+    function describePhoneChange(prevVal, nextVal) {
+      const prevRaw = String(prevVal || '').trim();
+      const nextRaw = String(nextVal || '').trim();
+      const prevNorm = normalizePhone(prevRaw).trim();
+      const nextNorm = normalizePhone(nextRaw).trim();
+      if (prevNorm === nextNorm) return null;
+      if (!prevRaw && nextRaw) return `Phone Number: Set to ${nextRaw}.`;
+      if (prevRaw && !nextRaw) return `Phone Number: Removed (was ${prevRaw}).`;
+      return `Phone Number: Changed from ${prevRaw} to ${nextRaw}.`;
+    }
+
+    function describePasswordChange(prevPass, nextPass) {
+      const prev = String(prevPass || '');
+      const next = String(nextPass || '');
+      if (prev === next) return null;
+      if (!prev && next) return 'Password: Added (hidden).';
+      if (prev && !next) return 'Password: Removed.';
+      return 'Password: Updated.';
+    }
+
+    function formatExtensionActivityLine(extCalc) {
+      if (!extCalc || !extCalc.ok) return null;
+      const amount = EXTENSION_ACTIVITY_LABELS[extCalc.code] || extCalc.periodLabel || extCalc.code;
+      if (!extCalc.isActive && extCalc.previousSlash) {
+        return `Subscription Extension: Added ${amount} (renewed from today, ${extCalc.baseSlash}).`;
+      }
+      if (!extCalc.isActive && extCalc.baseSlash) {
+        return `Subscription Extension: Added ${amount} (starting from today, ${extCalc.baseSlash}).`;
+      }
+      return `Subscription Extension: Added ${amount}.`;
+    }
+
+    function buildAccountUpdateChanges(prevData, nextData, opts) {
+      const o = opts || {};
+      const prev = prevData || {};
+      const next = nextData || {};
+      const changes = [];
+
+      const usernameChange = describeFieldChange('Username', prev.username, next.username);
+      if (usernameChange) changes.push(usernameChange);
+
+      const prevExpSlash = formatActivityDateSlash(prev.expirationDate);
+      const nextExpSlash = formatActivityDateSlash(next.expirationDate);
+      const expChange = describeFieldChange('Expiration Date', prevExpSlash, nextExpSlash);
+      if (expChange) changes.push(expChange);
+
+      if (o.extCalc) {
+        const extLine = formatExtensionActivityLine(o.extCalc);
+        if (extLine) changes.push(extLine);
+      }
+
+      const prevStatus = getLineAccountStatus(prev.expirationDate);
+      const nextStatus = getLineAccountStatus(next.expirationDate);
+      const statusChange = describeFieldChange('Account Status', prevStatus, nextStatus);
+      if (statusChange) changes.push(statusChange);
+
+      const emailChange = describeFieldChange('Email', prev.email, next.email);
+      if (emailChange) changes.push(emailChange);
+
+      const phoneChange = describePhoneChange(prev.phone, next.phone);
+      if (phoneChange) changes.push(phoneChange);
+
+      const serverChange = describeFieldChange('Server', prev.server, next.server);
+      if (serverChange) changes.push(serverChange);
+
+      const autoPayChange = describeFieldChange(
+        'AutoPay',
+        normalizeAutoPayDisplay(prev.autoPay),
+        normalizeAutoPayDisplay(next.autoPay)
+      );
+      if (autoPayChange) changes.push(autoPayChange);
+
+      const passChange = describePasswordChange(prev.password, next.password);
+      if (passChange) changes.push(passChange);
+
+      if (o.criticalAlertChange) {
+        changes.push(o.criticalAlertChange);
+      } else if (o.compareNotesDirectly) {
+        const prevAlert = extractCriticalAlertText(prev.notes);
+        const nextAlert = extractCriticalAlertText(next.notes);
+        if (prevAlert !== nextAlert) {
+          if (!prevAlert && nextAlert) changes.push(`Critical Alert: Added "${formatActivityTextSnippet(nextAlert)}".`);
+          else if (prevAlert && !nextAlert) changes.push(`Critical Alert: Removed (was "${formatActivityTextSnippet(prevAlert)}").`);
+          else changes.push(`Critical Alert: Changed from "${formatActivityTextSnippet(prevAlert)}" to "${formatActivityTextSnippet(nextAlert)}".`);
+        }
+      }
+
+      if (o.addedNote) {
+        changes.push(`Notes: Added note "${formatActivityTextSnippet(o.addedNote)}".`);
+      } else if (o.compareNotesDirectly) {
+        const prevBody = stripCriticalAlertLines(prev.notes);
+        const nextBody = stripCriticalAlertLines(next.notes);
+        if (prevBody !== nextBody) {
+          if (!prevBody && nextBody) changes.push(`Notes: Restored "${formatActivityTextSnippet(nextBody)}".`);
+          else if (prevBody && !nextBody) changes.push('Notes: Cleared.');
+          else changes.push(`Notes: Updated to "${formatActivityTextSnippet(nextBody)}".`);
+        }
+      }
+
+      return changes;
+    }
+
+    function buildAccountCreateChanges(data, extCalc, savedExpiration) {
+      const d = data || {};
+      const changes = [];
+      if (String(d.username || '').trim()) {
+        changes.push(`Username: Added as ${String(d.username).trim()}.`);
+      }
+      const finalExp = savedExpiration || d.expirationDate || '';
+      const expSlash = formatActivityDateSlash(finalExp);
+      if (expSlash) {
+        changes.push(`Expiration Date: Set to ${expSlash}.`);
+      }
+      if (extCalc) {
+        const extLine = formatExtensionActivityLine(extCalc);
+        if (extLine) changes.push(extLine);
+      }
+      const status = getLineAccountStatus(finalExp);
+      if (status) {
+        changes.push(`Account Status: Set to ${status}.`);
+      }
+      if (String(d.email || '').trim()) {
+        changes.push(`Email: Set to ${String(d.email).trim()}.`);
+      }
+      if (String(d.phone || '').trim()) {
+        changes.push(`Phone Number: Set to ${String(d.phone).trim()}.`);
+      }
+      if (String(d.server || '').trim()) {
+        changes.push(`Server: Set to ${String(d.server).trim()}.`);
+      }
+      const autoPay = normalizeAutoPayDisplay(d.autoPay);
+      if (autoPay) {
+        changes.push(`AutoPay: Set to ${autoPay}.`);
+      }
+      if (String(d.passwordField != null ? d.passwordField : (d.password || '')).trim()) {
+        changes.push('Password: Set (hidden).');
+      }
+      if (String(d.notes || '').trim()) {
+        changes.push(`Notes: Added "${formatActivityTextSnippet(d.notes)}".`);
+      }
+      return changes;
+    }
+
+    function buildAccountDeleteChanges(rowObj) {
+      const d = rowObj || {};
+      const changes = [];
+      if (String(d.username || '').trim()) {
+        changes.push(`Username: Removed ${String(d.username).trim()}.`);
+      }
+      const expSlash = formatActivityDateSlash(d.expirationDate);
+      if (expSlash) {
+        changes.push(`Expiration Date: Removed ${expSlash}.`);
+      }
+      const status = getLineAccountStatus(d.expirationDate);
+      if (status) {
+        changes.push(`Account Status: Was ${status}.`);
+      }
+      if (String(d.email || '').trim()) {
+        changes.push(`Email: Removed ${String(d.email).trim()}.`);
+      }
+      if (String(d.phone || '').trim()) {
+        changes.push(`Phone Number: Removed ${String(d.phone).trim()}.`);
+      }
+      if (String(d.server || '').trim()) {
+        changes.push(`Server: Removed ${String(d.server).trim()}.`);
+      }
+      const autoPay = normalizeAutoPayDisplay(d.autoPay);
+      if (autoPay) {
+        changes.push(`AutoPay: Removed ${autoPay}.`);
+      }
+      if (String(d.password || '').trim()) {
+        changes.push('Password: Removed (hidden).');
+      }
+      const alertText = extractCriticalAlertText(d.notes);
+      if (alertText) {
+        changes.push(`Critical Alert: Removed "${formatActivityTextSnippet(alertText)}".`);
+      }
+      const notesBody = stripCriticalAlertLines(d.notes);
+      if (notesBody) {
+        const noteLines = notesBody.split('\n').map(l => l.trim()).filter(Boolean);
+        changes.push(`Notes: Removed (${noteLines.length} ${noteLines.length === 1 ? 'entry' : 'entries'}).`);
+      }
+      return changes;
+    }
+
+    function sanitizeActivityLine(line, maxLen = 400) {
+      return String(line || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLen);
+    }
+
+    function normalizeActivityChanges(changes) {
+      if (!Array.isArray(changes)) return [];
+      const out = [];
+      for (let i = 0; i < changes.length; i++) {
+        const clean = sanitizeActivityLine(changes[i], 400).replace(/^[-•]\s*/, '');
+        if (clean) out.push(clean);
+      }
+      return out;
+    }
+
+    function formatActivityEntry(actor, summary, changes, dateObj) {
+      const cleanSummary = sanitizeActivityLine(summary, 300);
+      if (!cleanSummary) return '';
+      const who = sanitizeActivityLine(actor || 'Unknown', 80) || 'Unknown';
+      const stamp = formatActivityStamp(dateObj || new Date());
+      const items = normalizeActivityChanges(changes);
+      if (!items.length) {
+        return `${who} ${cleanSummary} on ${stamp}.`;
+      }
+      const header = `${who} ${cleanSummary} on ${stamp}:`;
+      return (header + '\n- ' + items.join('\n- ')).slice(0, 4000);
     }
 
     function randomSalt() {
@@ -3616,20 +3919,34 @@
       }
     }
 
-    function appendLocalActivity(detail) {
-      const phrase = String(detail || '').replace(/\s+/g, ' ').trim();
-      if (!phrase) return;
-      const actor = sessionUser || 'Unknown';
-      const sentence = actor + ' ' + phrase + ' on ' + formatActivityStamp(new Date()) + '.';
+    function appendLocalActivity(detail, changes) {
+      let summary = '';
+      let items = [];
+      if (Array.isArray(changes)) {
+        summary = sanitizeActivityLine(detail, 300);
+        items = normalizeActivityChanges(changes);
+      } else {
+        const rawLines = String(detail || '').split(/\r?\n/);
+        for (let i = 0; i < rawLines.length; i++) {
+          const clean = sanitizeActivityLine(rawLines[i], 400);
+          if (!clean) continue;
+          if (!summary) summary = clean.slice(0, 300);
+          else items.push(clean.replace(/^[-•]\s*/, ''));
+        }
+      }
+      const sentence = formatActivityEntry(sessionUser || 'Unknown', summary, items, new Date());
+      if (!sentence) return;
       const list = getLocalActivity();
       list.push(sentence);
       while (list.length > 500) list.shift();
       localStorage.setItem(LOCAL_ACTIVITY_KEY, JSON.stringify(list));
     }
 
-    function logActivity(detail) {
-      const phrase = String(detail || '').replace(/\s+/g, ' ').trim();
-      if (!phrase || !sessionUser) return;
+    function logActivity(detail, changes) {
+      const summary = sanitizeActivityLine(detail, 300);
+      const items = normalizeActivityChanges(changes);
+      if (!summary || !sessionUser) return;
+      const payload = items.length ? (summary + '\n- ' + items.join('\n- ')) : summary;
       if (usersMode === 'server' && sessionToken) {
         fetch(scriptURL, {
           method: 'POST',
@@ -3637,14 +3954,14 @@
             action: 'log',
             password: sessionPassword || APP_GATE_PASSWORD,
             token: sessionToken,
-            detail: phrase
+            detail: payload.slice(0, 3800)
           })
         }).then(r => r.text()).then(() => {
           if (sessionRole === 'admin') refreshActivityPanel();
         }).catch(() => {});
         return;
       }
-      appendLocalActivity(phrase);
+      appendLocalActivity(summary, items);
       if (sessionRole === 'admin') refreshActivityPanel();
     }
 
@@ -3762,7 +4079,9 @@
       sessionRole = user.role;
       sessionToken = '';
       sessionPassword = APP_GATE_PASSWORD;
-      appendLocalActivity('logged in');
+      appendLocalActivity('logged in', [
+        'Role: ' + (user.role === 'admin' ? 'Admin' : 'User') + '.'
+      ]);
       enterApp();
     }
 
@@ -3900,6 +4219,32 @@
       }
     }
 
+    function renderActivityLineHTML(entry) {
+      const raw = String(entry || '').trim();
+      if (!raw) return '';
+      const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (lines.length <= 1) {
+        return '<div class="activity-line">' + escapeHTML(raw) + '</div>';
+      }
+      const head = lines[0];
+      const items = lines.slice(1).map(item => {
+        const clean = item.replace(/^[-•]\s*/, '');
+        const colonIdx = clean.indexOf(':');
+        if (colonIdx > 0 && colonIdx < 36) {
+          const field = clean.slice(0, colonIdx);
+          const rest = clean.slice(colonIdx + 1).trim();
+          return '<li><span class="activity-change-field">' + escapeHTML(field) + ':</span> ' + escapeHTML(rest) + '</li>';
+        }
+        return '<li>' + escapeHTML(clean) + '</li>';
+      }).join('');
+      return (
+        '<div class="activity-line">' +
+        '<div class="activity-summary">' + escapeHTML(head) + '</div>' +
+        '<ul class="activity-changes">' + items + '</ul>' +
+        '</div>'
+      );
+    }
+
     function renderActivityEntries(entries) {
       const list = document.getElementById('activityLogList');
       if (!list) return;
@@ -3912,7 +4257,7 @@
         list.innerHTML = localAdminNotice() + '<p class="exp-empty">No activity yet.</p>';
         return;
       }
-      list.innerHTML = localAdminNotice() + lines.map(line => '<div class="activity-line">' + escapeHTML(line) + '</div>').join('');
+      list.innerHTML = localAdminNotice() + lines.map(renderActivityLineHTML).join('');
     }
 
     async function refreshActivityPanel() {
@@ -3984,7 +4329,11 @@
           role: 'user'
         });
         saveLocalUsers(users);
-        appendLocalActivity('added user ' + username);
+        appendLocalActivity('created app user ' + username, [
+          'Username: Added as ' + username + '.',
+          'Role: Set to User.',
+          'Password: Set (hidden).'
+        ]);
       }
       if (nameEl) nameEl.value = '';
       if (passEl) passEl.value = '';
@@ -4020,7 +4369,10 @@
       } else {
         const users = getLocalUsers().filter(u => String(u.username || '').toLowerCase() !== String(user.username).toLowerCase());
         saveLocalUsers(users);
-        appendLocalActivity('deleted user ' + user.username);
+        appendLocalActivity('deleted app user ' + user.username, [
+          'Username: Removed ' + user.username + '.',
+          'Role: Was ' + (user.role === 'admin' ? 'Admin' : 'User') + '.'
+        ]);
       }
       refreshAdminUsers();
       refreshActivityPanel();
@@ -4062,7 +4414,9 @@
         record.salt = randomSalt();
         record.hash = await hashAppPassword(password, record.salt);
         saveLocalUsers(users);
-        appendLocalActivity('changed the password for ' + user.username);
+        appendLocalActivity('updated app user ' + user.username, [
+          'Password: Updated.'
+        ]);
       }
       if (input) input.value = '';
       refreshAdminUsers();
@@ -5170,7 +5524,11 @@
         triggerBackupDownload(blob, filename);
 
         setBackupProgress(true, 96, '96% — Recording backup in Activity Log...');
-        logActivity(`exported a complete data backup (${fmt.logLabel})`);
+        logActivity('exported a complete data backup', [
+          `Format: ${fmt.label}.`,
+          `File Name: ${filename}.`,
+          `Records Included: ${backup.summary.totalCustomers} customer accounts, ${backup.summary.totalAppUsers} app users, ${backup.summary.totalReminders} reminders, ${backup.summary.totalActivityRecords} activity entries.`
+        ]);
         await backupUiTick();
 
         setBackupProgress(true, 100, '100% — Backup complete.');
@@ -5645,7 +6003,13 @@ function removeExpirationFromPanel(sheetRow) {
   const row = rec ? normalizeSheetRow(rec.row) : [];
   const expCell = row[COL_EXPIRATION] || '';
   addExpPanelDismissal(rowNum, expCell);
-  logActivity('removed ' + contactLabel(row[0], rowNum) + ' from Upcoming Expirations');
+  const expDetails = [];
+  const expSlash = formatActivityDateSlash(expCell);
+  if (expSlash) expDetails.push('Expiration Date: ' + expSlash + '.');
+  const expStatus = getLineAccountStatus(expCell);
+  if (expStatus) expDetails.push('Account Status: ' + expStatus + '.');
+  expDetails.push('Upcoming Expirations Panel: Dismissed (account row kept in main table).');
+  logActivity('removed account ' + contactLabel(row[0], rowNum) + ' from Upcoming Expirations', expDetails);
   renderUpcomingExpirations();
 }
 
@@ -5689,7 +6053,12 @@ function searchFromExpirationPanel(sheetRow) {
   const row = normalizeSheetRow(rec.row);
   const query = searchQueryForRecord(row);
   if (domCache.searchQuery && query) domCache.searchQuery.value = query;
-  logActivity('opened ' + contactLabel(row[0], rowNum) + ' from Upcoming Expirations');
+  const openDetails = [];
+  const openExpSlash = formatActivityDateSlash(row[COL_EXPIRATION]);
+  if (openExpSlash) openDetails.push('Expiration Date: ' + openExpSlash + '.');
+  const openStatus = getLineAccountStatus(row[COL_EXPIRATION]);
+  if (openStatus) openDetails.push('Account Status: ' + openStatus + '.');
+  logActivity('opened account ' + contactLabel(row[0], rowNum) + ' from Upcoming Expirations', openDetails);
 
   renderTablePage([rec]);
   setTimeout(function () { selectTableRowBySheetRow(rowNum); }, 0);
@@ -5775,7 +6144,6 @@ function searchData() {
     renderTablePage(allRecords); 
     return; 
   }
-  logActivity('searched for "' + raw + '"');
 
   // Pre-compile regex patterns for better performance
   const qDigits = (raw.match(/\d/g) || []).join('');
@@ -5807,6 +6175,11 @@ function searchData() {
       filtered.push(rec);
     }
   }
+
+  logActivity('searched accounts', [
+    'Search Query: "' + formatActivityTextSnippet(raw, 120) + '".',
+    'Matching Accounts: ' + filtered.length + '.'
+  ]);
 
   renderTablePage(filtered);
 }
@@ -5844,30 +6217,33 @@ window.debouncedSearch = debouncedSearch;
         if (selectedRowIndex === null) { alert('Select a row first.'); return; }
         if (!confirm('Delete selected row?')) return;
 
-        // Save undo state before making changes
+        // Save undo state and exact account snapshot before making changes
+        const deletedRow = selectedRowIndex;
+        const deletedRec = allRecords.find(r => r.sheetRow === deletedRow);
+        const deletedNorm = deletedRec ? normalizeSheetRow(deletedRec.row) : null;
         const currentData = {
-          username: domCache.username ? domCache.username.value : '',
-          password: domCache.password ? domCache.password.value : '',
-          email: domCache.email ? domCache.email.value : '',
-          phone: domCache.phone ? domCache.phone.value : '',
-          server: domCache.server ? domCache.server.value : '',
-          autoPay: domCache.autoPay ? domCache.autoPay.value : '',
-          expirationDate: domCache.expirationDate ? domCache.expirationDate.value : '',
-          notes: domCache.notes ? domCache.notes.value : ''
+          username: deletedNorm ? (deletedNorm[0] || '') : (domCache.username ? domCache.username.value : ''),
+          password: deletedNorm ? (deletedNorm[1] || '') : (domCache.password ? domCache.password.value : ''),
+          email: deletedNorm ? (deletedNorm[2] || '') : (domCache.email ? domCache.email.value : ''),
+          phone: deletedNorm ? (deletedNorm[3] || '') : (domCache.phone ? domCache.phone.value : ''),
+          server: deletedNorm ? (deletedNorm[4] || '') : (domCache.server ? domCache.server.value : ''),
+          autoPay: deletedNorm ? (deletedNorm[COL_AUTOPAY] || '') : (domCache.autoPay ? domCache.autoPay.value : ''),
+          expirationDate: deletedNorm ? expirationToInputValue(deletedNorm[COL_EXPIRATION]) : (domCache.expirationDate ? domCache.expirationDate.value : ''),
+          notes: deletedNorm ? (deletedNorm[COL_NOTES] || '') : (domCache.notes ? domCache.notes.value : '')
         };
         saveUndoState('delete', currentData);
         const deletedName = currentData.username;
-        const deletedRow = selectedRowIndex;
+        const deletedChanges = buildAccountDeleteChanges(currentData);
 
         setBusy('.delete-btn', true);
         fetch(scriptURL, {
           method: 'POST',
-          body: new URLSearchParams({ action: 'delete', password: sessionPassword, row: selectedRowIndex })
+          body: new URLSearchParams({ action: 'delete', password: sessionPassword, row: deletedRow })
         })
           .then(res => res.text())
           .then(text => {
             if (/^OK$/i.test(String(text || '').trim())) {
-              logActivity('deleted ' + contactLabel(deletedName, deletedRow));
+              logActivity('deleted account ' + contactLabel(deletedName, deletedRow), deletedChanges);
             }
             selectedRowIndex = null;
             loadData();
@@ -6126,9 +6502,9 @@ window.debouncedSearch = debouncedSearch;
 
   setBusy('.edit-btn', true);
 
-  // Save previous row data for Undo (before we overwrite)
+  // Save previous row data for Undo and Activity Log diff (before we overwrite)
   const recForUndo = allRecords.find(r => r.sheetRow === editedRow);
-  const prevRow = recForUndo ? recForUndo.row : [];
+  const prevRow = recForUndo ? normalizeSheetRow(recForUndo.row) : normalizeSheetRow([]);
   const previousData = {
     username: prevRow[0] || '',
     password: prevRow[1] || '',
@@ -6218,11 +6594,28 @@ window.debouncedSearch = debouncedSearch;
       }
       syncUpcomingExpPanelAfterExpirationChange(editedRow, finalSavedExp);
 
+      const nextData = {
+        username: editedName,
+        password: editedPassword,
+        email: editedEmail,
+        phone: editedPhone,
+        server: editedServer,
+        autoPay: editedAutoPay,
+        expirationDate: finalSavedExp,
+        notes: combined
+      };
+      const changeList = buildAccountUpdateChanges(previousData, nextData, {
+        extCalc: extCalc,
+        addedNote: rawNew
+      });
+      const targetLabel = contactLabel(previousData.username || editedName, editedRow);
+      let actionSummary = 'updated account ' + targetLabel;
       if (extCalc) {
-        logActivity('extended ' + contactLabel(editedName, editedRow) + ' by ' + extCalc.periodLabel + ' to ' + formatExpirationDisplay(finalSavedExp));
-      } else {
-        logActivity('updated ' + contactLabel(editedName, editedRow));
+        const extVerb = extCalc.previousStatus === 'Expired' ? 'renewed' : 'extended';
+        const hasOtherChanges = changeList.some(c => !/^Expiration Date:|^Subscription Extension:|^Account Status:/.test(c));
+        actionSummary = (hasOtherChanges ? extVerb + ' and updated account ' : extVerb + ' account ') + targetLabel;
       }
+      logActivity(actionSummary, changeList.length ? changeList : ['No field changes detected.']);
       return applyRowEditFromServer(finalSavedExp, editedRow);
     })
     .then(() => verifyExpirationSavedToSheet(editedRow, finalSavedExp))
@@ -6310,7 +6703,8 @@ window.debouncedSearch = debouncedSearch;
               }
               if (foundIndex === -1) {
                 // Fallback: full reload if we can't find it for any reason.
-                logActivity('added ' + contactLabel(username));
+                const createChanges = buildAccountCreateChanges(data, extCalc, savedExpiration);
+                logActivity('created account ' + contactLabel(username), createChanges);
                 loadData();
                 clearForm();
                 return null;
@@ -6338,7 +6732,8 @@ window.debouncedSearch = debouncedSearch;
                 renderTablePage(allRecords, false);
                 syncUpcomingExpPanelAfterExpirationChange(sheetRow, savedExpiration);
                 verifyExpirationSavedToSheet(sheetRow, savedExpiration);
-                logActivity('added ' + contactLabel(username, sheetRow));
+                const createChanges = buildAccountCreateChanges(data, extCalc, savedExpiration);
+                logActivity('created account ' + contactLabel(username, sheetRow), createChanges);
 
                 clearForm();
                 return null;
@@ -6362,25 +6757,49 @@ window.debouncedSearch = debouncedSearch;
   if (!trimmed) { alert('Alert message cannot be empty.'); return; }
 
   // Keep everything else in Notes, but ensure only one [CRITICAL_ALERT] line exists (always on top)
+  const alertRowNum = selectedRowIndex;
+  const recBeforeAlert = allRecords.find(r => r.sheetRow === alertRowNum);
+  const prevAlertRow = recBeforeAlert ? normalizeSheetRow(recBeforeAlert.row) : normalizeSheetRow([]);
   const existing = (selectedRawNotes || '').replace(/#\d+:\s*/g, '').trim();
+  const prevAlertText = extractCriticalAlertText(existing);
   const cleaned = existing
     .split('\n')
     .filter(line => !line.startsWith('[CRITICAL_ALERT]'))
     .join('\n');
 
   const combined = `[CRITICAL_ALERT] ${trimmed}` + (cleaned ? `\n${cleaned}` : '');
-
-  const params = new URLSearchParams({
-    action: 'edit',
-    password: sessionPassword,
-    row: selectedRowIndex,
+  const nextAlertData = {
     username: domCache.username ? domCache.username.value.trim() : '',
-    passwordField: domCache.password ? domCache.password.value.trim() : '',
+    password: domCache.password ? domCache.password.value.trim() : '',
     email: domCache.email ? domCache.email.value.trim() : '',
     phone: normalizePhone(domCache.phone ? domCache.phone.value.trim() : ''),
     server: domCache.server ? domCache.server.value.trim() : '',
     autoPay: formAutoPayValue(),
     expirationDate: formExpirationValue(),
+    notes: combined
+  };
+  const prevAlertData = {
+    username: prevAlertRow[0] || '',
+    password: prevAlertRow[1] || '',
+    email: prevAlertRow[2] || '',
+    phone: prevAlertRow[3] || '',
+    server: prevAlertRow[4] || '',
+    autoPay: prevAlertRow[COL_AUTOPAY] || '',
+    expirationDate: expirationToInputValue(prevAlertRow[COL_EXPIRATION]),
+    notes: existing
+  };
+
+  const params = new URLSearchParams({
+    action: 'edit',
+    password: sessionPassword,
+    row: alertRowNum,
+    username: nextAlertData.username,
+    passwordField: nextAlertData.password,
+    email: nextAlertData.email,
+    phone: nextAlertData.phone,
+    server: nextAlertData.server,
+    autoPay: nextAlertData.autoPay,
+    expirationDate: nextAlertData.expirationDate,
     notes: combined
   });
 
@@ -6389,22 +6808,29 @@ window.debouncedSearch = debouncedSearch;
     .then(r => r.text())
     .then(() => {
       alert('Critical alert saved.');
-      logActivity('added a critical alert on ' + contactLabel(domCache.username ? domCache.username.value.trim() : '', selectedRowIndex));
+      const alertChangeLine = prevAlertText
+        ? `Critical Alert: Changed from "${formatActivityTextSnippet(prevAlertText)}" to "${formatActivityTextSnippet(trimmed)}".`
+        : `Critical Alert: Added "${formatActivityTextSnippet(trimmed)}".`;
+      const alertChanges = buildAccountUpdateChanges(prevAlertData, nextAlertData, {
+        criticalAlertChange: alertChangeLine
+      });
+      const alertActionVerb = prevAlertText ? 'updated critical alert on account ' : 'added critical alert on account ';
+      logActivity(alertActionVerb + contactLabel(prevAlertData.username || nextAlertData.username, alertRowNum), alertChanges);
 
       // Update our in-memory state + row UI
       selectedRawNotes = combined;
 
-      const rec = allRecords.find(r => r.sheetRow === selectedRowIndex);
+      const rec = allRecords.find(r => r.sheetRow === alertRowNum);
       if (rec) {
         const newRow = normalizeSheetRow(rec.row);
-        newRow[0] = domCache.username ? domCache.username.value.trim() : '';
-        newRow[1] = domCache.password ? domCache.password.value.trim() : '';
-        newRow[2] = domCache.email ? domCache.email.value.trim() : '';
-        newRow[3] = normalizePhone(domCache.phone ? domCache.phone.value.trim() : '');
-        newRow[4] = domCache.server ? domCache.server.value.trim() : '';
-        newRow[COL_AUTOPAY] = formAutoPayValue();
+        newRow[0] = nextAlertData.username;
+        newRow[1] = nextAlertData.password;
+        newRow[2] = nextAlertData.email;
+        newRow[3] = nextAlertData.phone;
+        newRow[4] = nextAlertData.server;
+        newRow[COL_AUTOPAY] = nextAlertData.autoPay;
         newRow[COL_NOTES] = combined;
-        newRow[COL_EXPIRATION] = formExpirationValue();
+        newRow[COL_EXPIRATION] = nextAlertData.expirationDate;
         rec.row = newRow;
         rec.lastEditMs = Date.now(); // treat this as latest change
         const selectedTr = document.querySelector('#dataTable tr.selected');
@@ -6436,23 +6862,48 @@ window.addCriticalAlert = addCriticalAlert;
         if (!confirm('Remove the critical alert from this row?')) return;
 
         // Remove all critical alert lines
+        const removeAlertRowNum = selectedRowIndex;
+        const recBeforeRemove = allRecords.find(r => r.sheetRow === removeAlertRowNum);
+        const prevRemoveRow = recBeforeRemove ? normalizeSheetRow(recBeforeRemove.row) : normalizeSheetRow([]);
+        const removedAlertText = extractCriticalAlertText(noteCell);
         const cleaned = noteCell
           .split('\n')
           .filter(line => !line.startsWith('[CRITICAL_ALERT]'))
           .join('\n')
           .trim();
 
-        const params = new URLSearchParams({
-          action: 'edit',
-          password: sessionPassword,
-          row: selectedRowIndex,
+        const nextRemoveData = {
           username: domCache.username ? domCache.username.value.trim() : '',
-          passwordField: domCache.password ? domCache.password.value.trim() : '',
+          password: domCache.password ? domCache.password.value.trim() : '',
           email: domCache.email ? domCache.email.value.trim() : '',
           phone: normalizePhone(domCache.phone ? domCache.phone.value.trim() : ''),
           server: domCache.server ? domCache.server.value.trim() : '',
           autoPay: formAutoPayValue(),
           expirationDate: formExpirationValue(),
+          notes: cleaned
+        };
+        const prevRemoveData = {
+          username: prevRemoveRow[0] || '',
+          password: prevRemoveRow[1] || '',
+          email: prevRemoveRow[2] || '',
+          phone: prevRemoveRow[3] || '',
+          server: prevRemoveRow[4] || '',
+          autoPay: prevRemoveRow[COL_AUTOPAY] || '',
+          expirationDate: expirationToInputValue(prevRemoveRow[COL_EXPIRATION]),
+          notes: noteCell
+        };
+
+        const params = new URLSearchParams({
+          action: 'edit',
+          password: sessionPassword,
+          row: removeAlertRowNum,
+          username: nextRemoveData.username,
+          passwordField: nextRemoveData.password,
+          email: nextRemoveData.email,
+          phone: nextRemoveData.phone,
+          server: nextRemoveData.server,
+          autoPay: nextRemoveData.autoPay,
+          expirationDate: nextRemoveData.expirationDate,
           notes: cleaned
         });
 
@@ -6462,12 +6913,18 @@ window.addCriticalAlert = addCriticalAlert;
           .then(r => r.text())
           .then(() => {
             alert('Critical alert removed successfully.');
-            logActivity('removed a critical alert from ' + contactLabel(domCache.username ? domCache.username.value.trim() : '', selectedRowIndex));
+            const removedLine = removedAlertText
+              ? `Critical Alert: Removed (was "${formatActivityTextSnippet(removedAlertText)}").`
+              : 'Critical Alert: Removed.';
+            const removeChanges = buildAccountUpdateChanges(prevRemoveData, nextRemoveData, {
+              criticalAlertChange: removedLine
+            });
+            logActivity('removed critical alert from account ' + contactLabel(prevRemoveData.username || nextRemoveData.username, removeAlertRowNum), removeChanges);
             
             // Update local cache and UI
             selectedRawNotes = cleaned;
             
-            const rec = allRecords.find(r => r.sheetRow === selectedRowIndex);
+            const rec = allRecords.find(r => r.sheetRow === removeAlertRowNum);
             if (rec) {
               rec.row[COL_NOTES] = cleaned;
               rec.row = normalizeSheetRow(rec.row);
@@ -6848,18 +7305,28 @@ window.addCriticalAlert = addCriticalAlert;
       const idx = reminders.findIndex(x => x.id === rid);
       if (idx === -1) return;
       const r = reminders[idx];
+      const remLabel = contactLabel(r.username || 'Unknown Account', findRowIdByUsername(r.username));
+      const prevDueStr = r.due ? formatReminderWhen(r.due) : '';
       if (r.recurring) {
         const next = advanceRecurringReminder(r);
         saveReminders();
         renderReminderPreview();
-        logActivity("completed this month's reminder for " + (r.username || 'a contact'));
+        const details = [];
+        if (r.text) details.push('Reminder Text: "' + formatActivityTextSnippet(r.text) + '".');
+        if (prevDueStr) details.push('Completed Cycle: ' + prevDueStr + '.');
+        details.push('Next Due Date: Advanced to ' + formatReminderWhen(next) + '.');
+        logActivity('completed monthly reminder for account ' + remLabel, details);
         alert('Completed for this month. Future months stay active. Next reminder: ' + formatReminderWhen(next) + '.');
         return;
       }
       reminders[idx].completed = true;
       saveReminders();
       renderReminderPreview();
-      logActivity('completed a reminder for ' + (r.username || 'a contact'));
+      const details = [];
+      if (r.text) details.push('Reminder Text: "' + formatActivityTextSnippet(r.text) + '".');
+      if (prevDueStr) details.push('Due Date: ' + prevDueStr + '.');
+      details.push('Status: Marked as completed.');
+      logActivity('completed reminder for account ' + remLabel, details);
     }
 
     function openReminderModal() {
@@ -6940,9 +7407,28 @@ window.addCriticalAlert = addCriticalAlert;
             completed: false,
             alertShown: false
           });
-          if (sched.recurring && !wasRecurring) logActivity('turned on a monthly reminder for ' + username);
-          else if (!sched.recurring && wasRecurring) logActivity('turned off a monthly reminder for ' + username);
-          else logActivity('updated a reminder for ' + username);
+          const remTarget = contactLabel(prev.username || username, findRowIdByUsername(prev.username || username));
+          const remChanges = [];
+          const uChange = describeFieldChange('Username', prev.username, username);
+          if (uChange) remChanges.push(uChange);
+          if (String(prev.text || '').trim() !== text) {
+            remChanges.push(`Reminder Text: Changed from "${formatActivityTextSnippet(prev.text)}" to "${formatActivityTextSnippet(text)}".`);
+          }
+          const prevDueStr = prev.due ? formatReminderWhen(prev.due) : '';
+          const newDueStr = sched.due ? formatReminderWhen(sched.due) : '';
+          const dueChange = describeFieldChange('Due Date', prevDueStr, newDueStr);
+          if (dueChange) remChanges.push(dueChange);
+          if (sched.recurring && !wasRecurring) {
+            remChanges.push(`Repeat Monthly: Changed from Disabled to Enabled (day ${sched.recurDay}).`);
+          } else if (!sched.recurring && wasRecurring) {
+            remChanges.push(`Repeat Monthly: Changed from Enabled (day ${prev.recurDay || ''}) to Disabled.`);
+          } else if (sched.recurring && wasRecurring && Number(prev.recurDay) !== Number(sched.recurDay)) {
+            remChanges.push(`Monthly Repeat Day: Changed from day ${prev.recurDay} to day ${sched.recurDay}.`);
+          }
+          logActivity(
+            'updated reminder for account ' + remTarget,
+            remChanges.length ? remChanges : ['No field changes detected.']
+          );
         }
         editingReminderId = null;
       } else {
@@ -6954,7 +7440,13 @@ window.addCriticalAlert = addCriticalAlert;
           alertShown: false,
           createdAt: Date.now()
         }, sched));
-        logActivity((sched.recurring ? 'created a monthly reminder for ' : 'created a reminder for ') + username);
+        const remTarget = contactLabel(username, findRowIdByUsername(username));
+        const createDetails = [
+          `Reminder Text: Added "${formatActivityTextSnippet(text)}".`,
+          sched.due ? `Due Date: Set to ${formatReminderWhen(sched.due)}.` : 'Due Date: None.',
+          sched.recurring ? `Repeat Monthly: Enabled (day ${sched.recurDay}).` : 'Repeat Monthly: Disabled.'
+        ];
+        logActivity((sched.recurring ? 'created monthly reminder for account ' : 'created reminder for account ') + remTarget, createDetails);
       }
       saveReminders();
       renderReminderPreview();
@@ -7014,20 +7506,41 @@ window.addCriticalAlert = addCriticalAlert;
         const r = stored[idx];
         const now = Date.now();
         let completedMonthNote = '';
+        const remLabel = contactLabel(r.username || 'Unknown Account', findRowIdByUsername(r.username));
+        const prevDueStr = r.due ? formatReminderWhen(r.due) : '';
         if (action === 'done') {
           if (r.recurring) {
             const next = advanceRecurringReminder(r);
-            logActivity("completed this month's reminder for " + (r.username || 'a contact'));
+            const doneDetails = [];
+            if (r.text) doneDetails.push('Reminder Text: "' + formatActivityTextSnippet(r.text) + '".');
+            if (prevDueStr) doneDetails.push('Completed Cycle: ' + prevDueStr + '.');
+            doneDetails.push('Next Due Date: Advanced to ' + formatReminderWhen(next) + '.');
+            logActivity('completed monthly reminder for account ' + remLabel, doneDetails);
             completedMonthNote = 'Completed for this month. Future months stay active. Next reminder: ' + formatReminderWhen(next) + '.';
           } else {
-            logActivity('completed a reminder for ' + (r.username || 'a contact'));
+            const doneDetails = [];
+            if (r.text) doneDetails.push('Reminder Text: "' + formatActivityTextSnippet(r.text) + '".');
+            if (prevDueStr) doneDetails.push('Due Date: ' + prevDueStr + '.');
+            doneDetails.push('Status: Marked as completed.');
+            logActivity('completed reminder for account ' + remLabel, doneDetails);
             stored = stored.filter(x => x.id !== currentReminderId);
           }
         } else {
-          const mins = { snooze30: 30, snooze60: 60, snooze360: 360, snooze1440: 1440 }[action] || 30;
-          r.due = now + mins * 60 * 1000;
+          const snoozeMap = {
+            snooze30:   { mins: 30,   label: '30 minutes' },
+            snooze60:   { mins: 60,   label: '1 hour' },
+            snooze360:  { mins: 360,  label: '6 hours' },
+            snooze1440: { mins: 1440, label: '24 hours (1 day)' }
+          };
+          const chosen = snoozeMap[action] || { mins: 30, label: '30 minutes' };
+          r.due = now + chosen.mins * 60 * 1000;
           r.alertShown = false;
-          logActivity('snoozed a reminder for ' + (r.username || 'a contact'));
+          const snoozeDetails = [];
+          if (r.text) snoozeDetails.push('Reminder Text: "' + formatActivityTextSnippet(r.text) + '".');
+          snoozeDetails.push('Snooze Duration: Added ' + chosen.label + '.');
+          if (prevDueStr) snoozeDetails.push('Due Date: Changed from ' + prevDueStr + ' to ' + formatReminderWhen(r.due) + '.');
+          else snoozeDetails.push('Due Date: Set to ' + formatReminderWhen(r.due) + '.');
+          logActivity('snoozed reminder for account ' + remLabel, snoozeDetails);
         }
         localStorage.setItem(REMINDER_STORAGE_KEY, JSON.stringify(stored));
         reminders = stored;

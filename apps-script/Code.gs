@@ -211,13 +211,29 @@ function requireAdmin_(p) {
   return session;
 }
 
-function cleanDetail_(detail) {
-  return String(detail || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400);
+function cleanActivityLine_(line, maxLen) {
+  return String(line || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLen || 400);
+}
+
+function parseActivityDetail_(detail) {
+  var rawLines = String(detail || '').split(/\r?\n/);
+  var summary = '';
+  var changes = [];
+  for (var i = 0; i < rawLines.length; i++) {
+    var cleaned = cleanActivityLine_(rawLines[i], 400);
+    if (!cleaned) continue;
+    if (!summary) {
+      summary = cleaned.slice(0, 300);
+    } else {
+      changes.push(cleaned.replace(/^[-•]\s*/, ''));
+    }
+  }
+  return { summary: summary, changes: changes };
 }
 
 function formatActivityWhen_(date) {
   var datePart = Utilities.formatDate(date, ACTIVITY_TZ, 'MMMM d, yyyy');
-  var timePart = Utilities.formatDate(date, ACTIVITY_TZ, 'h:mm a');
+  var timePart = Utilities.formatDate(date, ACTIVITY_TZ, 'h:mm:ss a');
   return datePart + ', at ' + timePart;
 }
 
@@ -255,12 +271,22 @@ function protectActivitySheet_(sh) {
   }
 }
 
-function appendActivity_(actor, detail) {
-  var phrase = cleanDetail_(detail);
-  if (!phrase) return;
-  var who = String(actor || '').trim() || 'Unknown';
+function appendActivity_(actor, detail, extraChanges) {
+  var parsed = parseActivityDetail_(detail);
+  var summary = parsed.summary;
+  if (!summary) return;
+  var changes = parsed.changes.slice();
+  if (Array.isArray(extraChanges)) {
+    for (var i = 0; i < extraChanges.length; i++) {
+      var item = cleanActivityLine_(extraChanges[i], 400).replace(/^[-•]\s*/, '');
+      if (item) changes.push(item);
+    }
+  }
+  var who = cleanActivityLine_(actor, 80) || 'Unknown';
   var when = new Date();
-  var sentence = who + ' ' + phrase + ' on ' + formatActivityWhen_(when) + '.';
+  var header = who + ' ' + summary + ' on ' + formatActivityWhen_(when) + (changes.length ? ':' : '.');
+  var sentence = changes.length ? (header + '\n- ' + changes.join('\n- ')) : header;
+  if (sentence.length > 4000) sentence = sentence.slice(0, 3997) + '...';
   var sh = getActivitySheet_();
   sh.appendRow([when.getTime(), who, sentence]);
 }
@@ -279,7 +305,9 @@ function loginUser_(p) {
     return { ok: false, error: 'Incorrect username or password' };
   }
   var role = user.role === 'admin' ? 'admin' : 'user';
-  appendActivity_(user.username, 'logged in');
+  appendActivity_(user.username, 'logged in', [
+    'Role: ' + (role === 'admin' ? 'Admin' : 'User') + '.'
+  ]);
   return {
     ok: true,
     username: user.username,
@@ -333,7 +361,13 @@ function addUser_(p) {
     writeUserRecords_(list);
     return { ok: true };
   });
-  if (created.ok) appendActivity_(admin.username, 'added user ' + username);
+  if (created.ok) {
+    appendActivity_(admin.username, 'created app user ' + username, [
+      'Username: Added as ' + username + '.',
+      'Role: Set to User.',
+      'Password: Set (hidden).'
+    ]);
+  }
   return created;
 }
 
@@ -353,7 +387,12 @@ function deleteUser_(p) {
     writeUserRecords_(list);
     return { ok: true, username: removedName };
   });
-  if (removed.ok) appendActivity_(admin.username, 'deleted user ' + removed.username);
+  if (removed.ok) {
+    appendActivity_(admin.username, 'deleted app user ' + removed.username, [
+      'Username: Removed ' + removed.username + '.',
+      'Role: Was User.'
+    ]);
+  }
   return removed;
 }
 
@@ -375,16 +414,20 @@ function setUserPassword_(p) {
     writeUserRecords_(list);
     return { ok: true, username: list[idx].username };
   });
-  if (changed.ok) appendActivity_(admin.username, 'changed the password for ' + changed.username);
+  if (changed.ok) {
+    appendActivity_(admin.username, 'updated app user ' + changed.username, [
+      'Password: Updated.'
+    ]);
+  }
   return changed;
 }
 
 function logClientActivity_(p) {
   var session = requireSession_(p);
   if (!session) return { ok: false, error: 'Not signed in.' };
-  var detail = cleanDetail_(p.detail);
-  if (!detail) return { ok: false, error: 'Nothing to record.' };
-  appendActivity_(session.username, detail);
+  var parsed = parseActivityDetail_(p.detail);
+  if (!parsed.summary) return { ok: false, error: 'Nothing to record.' };
+  appendActivity_(session.username, parsed.summary, parsed.changes);
   return { ok: true };
 }
 
