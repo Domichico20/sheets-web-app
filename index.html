@@ -1435,6 +1435,73 @@
       white-space: nowrap;
     }
 
+    /* --- Copy Credentials button inside each customer row --- */
+    .user-cell-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .copy-creds-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      margin-top: 6px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: normal;
+      border-radius: 8px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: var(--app-primary-dark);
+      cursor: pointer;
+      box-sizing: border-box;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .copy-creds-btn:hover {
+      background: var(--app-primary);
+      border-color: var(--app-primary);
+      color: #fff;
+    }
+
+    .copy-creds-btn.is-copied {
+      background: #15803d;
+      border-color: #15803d;
+      color: #fff;
+    }
+
+    .copy-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(24px, env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 10px);
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10050;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .copy-toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .copy-toast[hidden] {
+      display: none;
+    }
+
     /* --- Notes column (centered card + scroll, shares table width) --- */
     #dataTable th.col-notes-header,
     #dataTable th:nth-child(8) {
@@ -2598,6 +2665,510 @@
       color: #475569;
     }
     .reminder-btn-snooze:hover { background: #e2e8f0; }
+
+    /* ---------- Admin Analytics & Statistics Dashboard ---------- */
+    .admin-analytics-panel {
+      max-width: 1180px;
+      padding: 20px 22px 22px;
+    }
+    .analytics-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--app-border);
+    }
+    .analytics-header-title h3 {
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .analytics-subtitle {
+      font-size: 0.82rem;
+      color: var(--app-muted);
+      margin: 0;
+    }
+    .analytics-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .analytics-export-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .analytics-select,
+    .analytics-input {
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--app-text);
+      font-size: 0.82rem;
+      font-family: inherit;
+      min-height: 36px;
+    }
+    .analytics-select:focus,
+    .analytics-input:focus {
+      outline: none;
+      border-color: var(--app-primary-hover);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .analytics-filters-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--app-border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .analytics-filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .analytics-filter-field[hidden] {
+      display: none;
+    }
+    .analytics-filter-field label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--app-muted);
+    }
+    .analytics-filter-field select,
+    .analytics-filter-field input {
+      width: 100%;
+    }
+    .analytics-filter-actions {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .analytics-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 0.78rem;
+      color: var(--app-muted);
+    }
+    .analytics-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+    .analytics-badge-pill.is-live {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+    .analytics-section {
+      margin-bottom: 22px;
+      padding: 16px 18px;
+      background: #ffffff;
+      border: 1px solid var(--app-border);
+      border-radius: 13px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .analytics-section:last-child {
+      margin-bottom: 0;
+    }
+    .analytics-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .analytics-section-head h4 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--app-text);
+      letter-spacing: -0.015em;
+    }
+    .analytics-section-hint {
+      font-size: 0.76rem;
+      color: var(--app-muted);
+    }
+    .analytics-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .analytics-kpi-grid.compact {
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    }
+    .analytics-kpi-card {
+      position: relative;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--app-border);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      text-align: left;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .analytics-kpi-card.is-clickable {
+      cursor: pointer;
+    }
+    .analytics-kpi-card.is-clickable:hover {
+      transform: translateY(-2px);
+      border-color: #93c5fd;
+      box-shadow: 0 6px 16px rgba(30, 64, 175, 0.1);
+    }
+    .analytics-kpi-card.accent-blue { border-top: 3px solid #2563eb; }
+    .analytics-kpi-card.accent-emerald { border-top: 3px solid #10b981; }
+    .analytics-kpi-card.accent-rose { border-top: 3px solid #ef4444; }
+    .analytics-kpi-card.accent-amber { border-top: 3px solid #f59e0b; }
+    .analytics-kpi-card.accent-violet { border-top: 3px solid #8b5cf6; }
+    .analytics-kpi-card.accent-cyan { border-top: 3px solid #06b6d4; }
+    .analytics-kpi-card.accent-slate { border-top: 3px solid #64748b; }
+    .analytics-kpi-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--app-muted);
+      line-height: 1.25;
+    }
+    .analytics-kpi-value {
+      font-size: 1.48rem;
+      font-weight: 700;
+      color: var(--app-text);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .analytics-kpi-sub {
+      font-size: 0.72rem;
+      color: #64748b;
+      line-height: 1.25;
+    }
+    .analytics-charts-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .analytics-charts-three {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .analytics-chart-card {
+      padding: 14px;
+      border-radius: 11px;
+      border: 1px solid var(--app-border);
+      background: #fcfdff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .analytics-chart-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--app-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .analytics-chart-title span {
+      font-size: 0.73rem;
+      font-weight: 500;
+      color: var(--app-muted);
+    }
+    .analytics-pie-layout {
+      display: grid;
+      grid-template-columns: minmax(170px, 210px) 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    .analytics-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .analytics-svg-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .analytics-chart-clickable {
+      cursor: pointer;
+      transition: opacity 0.14s ease, filter 0.14s ease;
+    }
+    .analytics-chart-clickable:hover {
+      opacity: 0.86;
+      filter: brightness(1.04);
+    }
+    .analytics-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 230px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .analytics-legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      color: var(--app-text);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .analytics-legend-item:hover {
+      background: #eff6ff;
+    }
+    .analytics-legend-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .analytics-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .analytics-legend-name {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .analytics-legend-val {
+      font-variant-numeric: tabular-nums;
+      color: var(--app-muted);
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+    .analytics-series-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: var(--app-muted);
+    }
+    .analytics-series-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+    .analytics-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--app-border);
+      border-radius: 10px;
+      background: #fff;
+    }
+    .analytics-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .analytics-table th {
+      text-align: left;
+      padding: 9px 11px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border-bottom: 1px solid var(--app-border);
+      white-space: nowrap;
+    }
+    .analytics-table td {
+      padding: 8px 11px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--app-text);
+      font-variant-numeric: tabular-nums;
+    }
+    .analytics-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .analytics-table tbody tr.is-clickable {
+      cursor: pointer;
+    }
+    .analytics-table tbody tr.is-clickable:hover {
+      background: #eff6ff;
+    }
+    .analytics-empty-note {
+      padding: 18px 14px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--app-muted);
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 9px;
+    }
+    .analytics-status-banner {
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      margin-bottom: 14px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+    }
+    .analytics-status-banner.is-warn {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+    .analytics-status-banner.is-error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+    .analytics-tooltip {
+      position: fixed;
+      z-index: 12000;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.77rem;
+      line-height: 1.4;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.35);
+      max-width: 280px;
+      white-space: pre-line;
+    }
+    .analytics-drilldown-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 11000;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .analytics-drilldown-overlay.open {
+      display: flex;
+    }
+    .analytics-drilldown-modal {
+      background: #ffffff;
+      border-radius: 16px;
+      width: min(980px, 100%);
+      max-height: min(86vh, 780px);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.35);
+      overflow: hidden;
+    }
+    .analytics-drilldown-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--app-border);
+    }
+    .analytics-drilldown-head h4 {
+      margin: 0;
+      font-size: 1.02rem;
+      color: var(--app-text);
+    }
+    .analytics-drilldown-sub {
+      font-size: 0.78rem;
+      color: var(--app-muted);
+      margin-top: 2px;
+    }
+    .analytics-drilldown-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 20px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .analytics-drilldown-body {
+      padding: 12px 20px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .analytics-status-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .analytics-status-chip.is-active { background: #dcfce7; color: #166534; }
+    .analytics-status-chip.is-expired { background: #fee2e2; color: #991b1b; }
+    .analytics-status-chip.is-suspended { background: #f3e8ff; color: #6b21a8; }
+    .analytics-status-chip.is-trial { background: #fef3c7; color: #92400e; }
+    .analytics-status-chip.is-none { background: #f1f5f9; color: #475569; }
+    .analytics-open-row-btn {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .analytics-open-row-btn:hover {
+      background: #dbeafe;
+    }
+
+    @media (max-width: 900px) {
+      .analytics-charts-two,
+      .analytics-charts-three {
+        grid-template-columns: 1fr;
+      }
+      .analytics-pie-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 600px) {
+      .admin-analytics-panel {
+        padding: 14px 12px 16px;
+      }
+      .analytics-section {
+        padding: 12px;
+      }
+    }
   </style>
 </head>
 
@@ -2778,6 +3349,87 @@
         <div id="adminUserList" class="expirations-list"></div>
       </div>
 
+      <div id="adminAnalyticsPanel" class="admin-only-panel admin-analytics-panel">
+        <div class="analytics-header">
+          <div class="analytics-header-title">
+            <h3>Analytics <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · live database &amp; activity metrics)</span></h3>
+            <p class="analytics-subtitle">Real-time overview of customer lines, server distribution, expirations, renewals, AutoPay adoption, growth trends, and employee performance.</p>
+          </div>
+          <div class="analytics-header-actions">
+            <button type="button" id="analyticsRefreshBtn" class="admin-mini-btn" onclick="refreshAnalyticsDashboard(true)">Refresh</button>
+            <div class="analytics-export-group">
+              <select id="analyticsExportFormat" class="analytics-select" aria-label="Analytics report export format">
+                <option value="pdf">PDF Report (.pdf)</option>
+                <option value="xlsx">Excel Report (.xlsx)</option>
+                <option value="csv">CSV Report (.csv)</option>
+              </select>
+              <button type="button" id="analyticsExportBtn" class="admin-mini-btn admin-add" onclick="exportAnalyticsReport()">Export Report</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="analytics-filters-bar" id="analyticsFiltersBar">
+          <div class="analytics-filter-field">
+            <label for="analyticsFilterRange">Date Range</label>
+            <select id="analyticsFilterRange" class="analytics-select" onchange="onAnalyticsDatePresetChange()">
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="this_week">This Week</option>
+              <option value="this_month">This Month</option>
+              <option value="last_month">Last Month</option>
+              <option value="this_year">This Year</option>
+              <option value="last_year">Last Year</option>
+              <option value="custom">Custom Date Range</option>
+            </select>
+          </div>
+          <div class="analytics-filter-field" id="analyticsCustomStartWrap" hidden>
+            <label for="analyticsFilterStart">Start Date</label>
+            <input type="date" id="analyticsFilterStart" class="analytics-input" onchange="renderAnalyticsDashboard()">
+          </div>
+          <div class="analytics-filter-field" id="analyticsCustomEndWrap" hidden>
+            <label for="analyticsFilterEnd">End Date</label>
+            <input type="date" id="analyticsFilterEnd" class="analytics-input" onchange="renderAnalyticsDashboard()">
+          </div>
+          <div class="analytics-filter-field">
+            <label for="analyticsFilterServer">Server</label>
+            <select id="analyticsFilterServer" class="analytics-select" onchange="renderAnalyticsDashboard()">
+              <option value="all">All Servers</option>
+            </select>
+          </div>
+          <div class="analytics-filter-field">
+            <label for="analyticsFilterEmployee">Employee</label>
+            <select id="analyticsFilterEmployee" class="analytics-select" onchange="renderAnalyticsDashboard()">
+              <option value="all">All Employees</option>
+            </select>
+          </div>
+          <div class="analytics-filter-field">
+            <label for="analyticsFilterStatus">Account Status</label>
+            <select id="analyticsFilterStatus" class="analytics-select" onchange="renderAnalyticsDashboard()">
+              <option value="all">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="expired">Expired</option>
+              <option value="suspended">Suspended / Banned</option>
+              <option value="trial">Trial</option>
+              <option value="no_expiration">No Expiration Set</option>
+            </select>
+          </div>
+          <div class="analytics-filter-field">
+            <label for="analyticsFilterAutoPay">AutoPay Status</label>
+            <select id="analyticsFilterAutoPay" class="analytics-select" onchange="renderAnalyticsDashboard()">
+              <option value="all">All AutoPay</option>
+              <option value="yes">Enrolled (Yes)</option>
+              <option value="no">Not Enrolled</option>
+            </select>
+          </div>
+          <div class="analytics-filter-actions">
+            <button type="button" class="admin-mini-btn" onclick="resetAnalyticsFilters()">Reset Filters</button>
+          </div>
+        </div>
+
+        <div id="analyticsStatusBanner" class="analytics-status-banner" hidden role="status" aria-live="polite"></div>
+        <div id="adminAnalyticsBody"></div>
+      </div>
+
       <div id="adminBackupPanel" class="admin-only-panel">
         <h3>Data Backup &amp; Export <span style="font-weight:500;font-size:0.78rem;color:var(--app-muted)">(Admin only · read-only complete backup)</span></h3>
         <p class="admin-backup-desc">Download a complete, read-only backup of all customer records, account profiles, subscriptions &amp; expirations, payment/AutoPay notes, app users, reminders, system settings, and activity history.</p>
@@ -2906,6 +3558,8 @@
     </div>
   </div>
 
+  <div id="copyToast" class="copy-toast" role="status" aria-live="polite" hidden></div>
+
   <div id="reminderNotification" class="reminder-notification-overlay" hidden>
     <div class="reminder-notification-card">
       <div class="reminder-notification-header">
@@ -2959,6 +3613,25 @@
         <button type="button" class="save-btn" onclick="saveReminderFromModal()">Save Reminder</button>
         <button type="button" class="cancel-btn" onclick="closeReminderModal()">Cancel</button>
       </div>
+    </div>
+  </div>
+
+  <div id="analyticsTooltip" class="analytics-tooltip" hidden></div>
+
+  <div id="analyticsDrilldownModal" class="analytics-drilldown-overlay" hidden onclick="if(event.target===this)closeAnalyticsDrilldown()">
+    <div class="analytics-drilldown-modal" role="dialog" aria-modal="true" aria-labelledby="analyticsDrilldownTitle">
+      <div class="analytics-drilldown-head">
+        <div>
+          <h4 id="analyticsDrilldownTitle">Matching Customer Lines</h4>
+          <div id="analyticsDrilldownSub" class="analytics-drilldown-sub"></div>
+        </div>
+        <button type="button" class="admin-mini-btn" onclick="closeAnalyticsDrilldown()">Close</button>
+      </div>
+      <div class="analytics-drilldown-toolbar">
+        <input type="text" id="analyticsDrilldownSearch" class="analytics-input" placeholder="Filter lines by username, server, email, or phone..." oninput="renderAnalyticsDrilldownRows()" style="min-width:260px;flex:1;max-width:420px;">
+        <button type="button" class="admin-mini-btn admin-add" onclick="exportAnalyticsDrilldownCsv()">Export Lines (CSV)</button>
+      </div>
+      <div class="analytics-drilldown-body" id="analyticsDrilldownBody"></div>
     </div>
   </div>
 
@@ -3158,6 +3831,7 @@
     const apiKey = 'AIzaSyC5rmJA1nl0LRhbGe-TsZwOSBfP97SzsHk';
     const range = 'data!A1:I3000';
     const SHEET_COL_COUNT = 9;
+    const COL_SERVER = 4;
     const COL_AUTOPAY = 5;
     const COL_NOTES = 6;
     const COL_HELPER = 7; /* legacy “Helper 1” column — not shown in the app UI */
@@ -3957,12 +4631,18 @@
             detail: payload.slice(0, 3800)
           })
         }).then(r => r.text()).then(() => {
-          if (sessionRole === 'admin') refreshActivityPanel();
+          if (sessionRole === 'admin') {
+            refreshActivityPanel();
+            if (typeof notifyAnalyticsDataChanged === 'function') notifyAnalyticsDataChanged(true);
+          }
         }).catch(() => {});
         return;
       }
       appendLocalActivity(summary, items);
-      if (sessionRole === 'admin') refreshActivityPanel();
+      if (sessionRole === 'admin') {
+        refreshActivityPanel();
+        if (typeof notifyAnalyticsDataChanged === 'function') notifyAnalyticsDataChanged(true);
+      }
     }
 
     function isAuthenticated() {
@@ -3995,12 +4675,14 @@
         'reminderNotifSub', 'reminderNotifUser', 'reminderNotifMsg',
         'reminderPreviewCalendar', 'reminderPreviewList', 'expirationsList',
         'adminUserList', 'activityLogList', 'userRemindersList',
-        'backupStatusBanner', 'backupProgressText'
+        'backupStatusBanner', 'backupProgressText', 'adminAnalyticsBody',
+        'analyticsDrilldownBody'
       ];
       clearIds.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
       });
+      if (typeof resetAnalyticsState === 'function') resetAnalyticsState();
       const bpWrap = document.getElementById('backupProgressWrap');
       if (bpWrap) bpWrap.hidden = true;
       const bsBanner = document.getElementById('backupStatusBanner');
@@ -4038,10 +4720,13 @@
       syncSettingsAccess();
       refreshAdminUsers();
       refreshActivityPanel();
+      if (typeof refreshAnalyticsDashboard === 'function') refreshAnalyticsDashboard(false);
     }
 
     function closeSettingsPage() {
       document.body.classList.remove('settings-open');
+      if (typeof closeAnalyticsDrilldown === 'function') closeAnalyticsDrilldown();
+      if (typeof hideAnalyticsTooltip === 'function') hideAnalyticsTooltip();
       syncSettingsAccess();
     }
 
@@ -5759,6 +6444,88 @@ function sortRecords(records) {
   return records.sort(sortByRecent);
 }
 
+// Format credentials for a single customer line in exact required format
+function formatLineCredentials(rowArr) {
+  const row = normalizeSheetRow(rowArr);
+  const server = String(row[4] || '').trim();
+  const username = String(row[0] || '').trim();
+  const password = String(row[1] || '').trim();
+  return [
+    'Server:' + (server ? ' ' + server : ''),
+    'Username:' + (username ? ' ' + username : ''),
+    'Password:' + (password ? ' ' + password : '')
+  ].join('\n');
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {}
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+let copyToastTimer = null;
+let copyToastHideTimer = null;
+
+function showCopyToast(message) {
+  const toast = document.getElementById('copyToast');
+  if (!toast) return;
+  if (copyToastTimer) clearTimeout(copyToastTimer);
+  if (copyToastHideTimer) clearTimeout(copyToastHideTimer);
+  toast.textContent = message;
+  toast.hidden = false;
+  toast.classList.remove('is-visible');
+  void toast.offsetWidth;
+  toast.classList.add('is-visible');
+  copyToastTimer = setTimeout(() => {
+    toast.classList.remove('is-visible');
+    copyToastHideTimer = setTimeout(() => {
+      toast.hidden = true;
+    }, 200);
+  }, 2200);
+}
+
+async function copyLineCredentials(btn) {
+  const tr = btn ? btn.closest('tr') : null;
+  const rowNum = tr ? Number(tr.dataset.row) : NaN;
+  const rec = Number.isFinite(rowNum) ? allRecords.find(r => r.sheetRow === rowNum) : null;
+  if (!rec) return;
+
+  const text = formatLineCredentials(rec.row);
+  const copied = await copyTextToClipboard(text);
+  if (!copied) {
+    alert('Could not copy credentials to clipboard.');
+    return;
+  }
+
+  if (btn) {
+    btn.classList.add('is-copied');
+    setTimeout(() => btn.classList.remove('is-copied'), 1200);
+  }
+  showCopyToast('Credentials copied successfully');
+}
+window.copyLineCredentials = copyLineCredentials;
+
 // Build the inner <td> HTML for a row (column order matches table header, not raw sheet index order)
 function tdHTML(rowArr) {
   const row = normalizeSheetRow(rowArr);
@@ -5772,6 +6539,14 @@ function tdHTML(rowArr) {
         ? '<div class="notes-cell" tabindex="0" role="region" aria-label="Notes (scroll to read all)">' + notesBody + '</div>'
         : '<div class="notes-empty">No notes</div>';
       parts.push('<td class="notes-td"><div class="notes-cell-wrap">' + inner + '</div></td>');
+    }
+    else if (ci === 0) {
+      parts.push(
+        '<td>' +
+          '<div class="user-cell-name">' + escapeHTML(cell) + '</div>' +
+          '<button type="button" class="copy-creds-btn" onclick="event.stopPropagation(); copyLineCredentials(this)" title="Copy Server, Username, and Password">Copy Credentials</button>' +
+        '</td>'
+      );
     }
     else if (ci === COL_EXPIRATION) parts.push('<td>' + formatExpirationCellHTML(cell) + '</td>');
     else if (ci === COL_AUTOPAY) parts.push('<td>' + escapeHTML(normalizeAutoPayDisplay(cell) || cell) + '</td>');
@@ -5912,6 +6687,7 @@ async function loadData(onlySelected = false) {
     setBusySafe('#refreshBtn', false);
     renderReminderPreview();
     renderUpcomingExpirations();
+    if (typeof notifyAnalyticsDataChanged === 'function') notifyAnalyticsDataChanged(false);
   }
 }
 
@@ -6472,6 +7248,7 @@ window.debouncedSearch = debouncedSearch;
             if (tr) tr.classList.add('selected');
           }
           syncUpcomingExpPanelAfterExpirationChange(rowNum, newRow[COL_EXPIRATION] || savedExpiration);
+          if (typeof notifyAnalyticsDataChanged === 'function') notifyAnalyticsDataChanged(false);
         });
       }
 
@@ -6734,6 +7511,7 @@ window.debouncedSearch = debouncedSearch;
                 verifyExpirationSavedToSheet(sheetRow, savedExpiration);
                 const createChanges = buildAccountCreateChanges(data, extCalc, savedExpiration);
                 logActivity('created account ' + contactLabel(username, sheetRow), createChanges);
+                if (typeof notifyAnalyticsDataChanged === 'function') notifyAnalyticsDataChanged(false);
 
                 clearForm();
                 return null;
@@ -7583,6 +8361,2317 @@ window.addCriticalAlert = addCriticalAlert;
     window.handleReminderAction = handleReminderAction;
     window.editReminderFromPreview = editReminderFromPreview;
     window.completeReminderFromPreview = completeReminderFromPreview;
+
+    /* ========================================================================
+       ADMIN ANALYTICS & STATISTICS DASHBOARD
+       ======================================================================== */
+    const ANALYTICS_PALETTE = [
+      '#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4',
+      '#ef4444', '#14b8a6', '#ec4899', '#6366f1', '#84cc16',
+      '#f97316', '#0ea5e9', '#a855f7', '#64748b'
+    ];
+
+    const ANALYTICS_MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const ANALYTICS_MONTH_MAP = {
+      january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+      july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+      jan: 1, feb: 2, mar: 3, apr: 4, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12
+    };
+
+    const analyticsState = {
+      loading: false,
+      loadedFromServer: false,
+      lastSyncedAt: null,
+      rawActivity: [],
+      rawUsers: [],
+      serverDataRows: null,
+      lastModel: null,
+      drilldownItems: {},
+      activeDrilldown: null,
+      refreshTimer: null
+    };
+
+    function isAdminSession() {
+      return Boolean(isAuthenticated() && sessionRole === 'admin');
+    }
+
+    function resetAnalyticsState() {
+      analyticsState.loading = false;
+      analyticsState.loadedFromServer = false;
+      analyticsState.lastSyncedAt = null;
+      analyticsState.rawActivity = [];
+      analyticsState.rawUsers = [];
+      analyticsState.serverDataRows = null;
+      analyticsState.lastModel = null;
+      analyticsState.drilldownItems = {};
+      analyticsState.activeDrilldown = null;
+      if (analyticsState.refreshTimer) {
+        clearTimeout(analyticsState.refreshTimer);
+        analyticsState.refreshTimer = null;
+      }
+      closeAnalyticsDrilldown();
+      hideAnalyticsTooltip();
+      const banner = document.getElementById('analyticsStatusBanner');
+      if (banner) { banner.hidden = true; banner.textContent = ''; }
+    }
+
+    function setAnalyticsBanner(message, type) {
+      const el = document.getElementById('analyticsStatusBanner');
+      if (!el) return;
+      if (!message) {
+        el.hidden = true;
+        el.textContent = '';
+        el.className = 'analytics-status-banner';
+        return;
+      }
+      el.hidden = false;
+      el.textContent = message;
+      el.className = 'analytics-status-banner' + (type ? ' is-' + type : '');
+    }
+
+    function analyticsColorForIndex(idx) {
+      return ANALYTICS_PALETTE[idx % ANALYTICS_PALETTE.length];
+    }
+
+    function analyticsFmtNum(n) {
+      return Number(n || 0).toLocaleString();
+    }
+
+    function analyticsFmtPct(num, den) {
+      if (!den || den <= 0) return '0.0%';
+      return ((num / den) * 100).toFixed(1) + '%';
+    }
+
+    function analyticsYmdFromParts(parts) {
+      return formatYmdParts(parts);
+    }
+
+    function analyticsMonthKeyFromParts(parts) {
+      return `${parts.year}-${String(parts.month).padStart(2, '0')}`;
+    }
+
+    function analyticsMonthLabel(monthKey) {
+      const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ''));
+      if (!m) return String(monthKey || '');
+      const idx = Number(m[2]) - 1;
+      return `${ANALYTICS_MONTH_SHORT[idx] || m[2]} ${m[1]}`;
+    }
+
+    function analyticsYmdToDayNum(ymd) {
+      const p = parseExpirationYmdParts(ymd);
+      if (!p) return NaN;
+      return Math.floor(Date.UTC(p.year, p.month - 1, p.day) / 86400000);
+    }
+
+    function analyticsPartsFromDate(d) {
+      return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
+    }
+
+    function analyticsAddMonthsKey(year, month, delta) {
+      const idx = (year * 12 + (month - 1)) + delta;
+      const y = Math.floor(idx / 12);
+      const m = ((idx % 12) + 12) % 12 + 1;
+      return { year: y, month: m, key: `${y}-${String(m).padStart(2, '0')}`, label: `${ANALYTICS_MONTH_SHORT[m - 1]} ${y}` };
+    }
+
+    function buildCanonicalServerMap(rawRows) {
+      const keyCounts = new Map();
+      const preferred = {
+        'dash': 'Dash',
+        'hls': 'HLS',
+        'moontools': 'Moontools',
+        'zapp': 'Zapp',
+        'extrasupra': 'ExtraSupra',
+        'extra': 'Extra'
+      };
+      (rawRows || []).forEach(row => {
+        const raw = String(row[COL_SERVER] || '').trim().replace(/\s*\/\s*/g, ' / ').replace(/\s+/g, ' ');
+        if (!raw) return;
+        const key = raw.toLowerCase();
+        if (!keyCounts.has(key)) keyCounts.set(key, new Map());
+        const variants = keyCounts.get(key);
+        variants.set(raw, (variants.get(raw) || 0) + 1);
+      });
+      const canonical = new Map();
+      keyCounts.forEach((variants, key) => {
+        if (preferred[key]) {
+          canonical.set(key, preferred[key]);
+          return;
+        }
+        let bestLabel = '';
+        let bestCount = -1;
+        variants.forEach((cnt, label) => {
+          if (cnt > bestCount) { bestCount = cnt; bestLabel = label; }
+        });
+        canonical.set(key, bestLabel || key);
+      });
+      return canonical;
+    }
+
+    function resolveCanonicalServer(rawServer, canonicalMap) {
+      const cleaned = String(rawServer || '').trim().replace(/\s*\/\s*/g, ' / ').replace(/\s+/g, ' ');
+      if (!cleaned) return 'Unassigned';
+      const key = cleaned.toLowerCase();
+      if (canonicalMap && canonicalMap.has(key)) return canonicalMap.get(key);
+      if (key === 'dash') return 'Dash';
+      if (key === 'hls') return 'HLS';
+      if (key === 'moontools') return 'Moontools';
+      if (key === 'zapp') return 'Zapp';
+      if (key === 'extrasupra') return 'ExtraSupra';
+      if (key === 'extra') return 'Extra';
+      return cleaned;
+    }
+
+    function getSourceRecordsForAnalytics() {
+      if (Array.isArray(allRecords) && allRecords.length) {
+        return allRecords.map(r => ({
+          sheetRow: r.sheetRow,
+          row: normalizeSheetRow(r.row)
+        }));
+      }
+      if (Array.isArray(analyticsState.serverDataRows) && analyticsState.serverDataRows.length) {
+        return analyticsState.serverDataRows.map(r => ({
+          sheetRow: r.sheetRow,
+          row: normalizeSheetRow(r.values || r.row || [])
+        }));
+      }
+      return [];
+    }
+
+    function classifyCustomerLine(rec, todayParts, canonicalMap) {
+      const row = normalizeSheetRow(rec.row);
+      const username = String(row[0] || '').trim();
+      const email = String(row[2] || '').trim();
+      const phone = String(row[3] || '').trim();
+      const rawServer = String(row[COL_SERVER] || '').trim();
+      const server = resolveCanonicalServer(rawServer, canonicalMap);
+      const autoPay = normalizeAutoPayDisplay(row[COL_AUTOPAY]);
+      const isAutoPay = autoPay === 'Yes';
+      const notes = String(row[COL_NOTES] || '').trim();
+      const expParts = parseExpirationYmdParts(row[COL_EXPIRATION]);
+      const expirationYmd = expParts ? formatYmdParts(expParts) : '';
+      const expirationDisplay = expParts ? formatYmdReadable(expParts) : '—';
+
+      let baseStatus = 'No Expiration';
+      if (expParts) {
+        baseStatus = compareYmdParts(expParts, todayParts) >= 0 ? 'Active' : 'Expired';
+      }
+
+      const statusText = `${notes} ${rawServer}`;
+      const isSuspended = /\b(suspend(?:ed)?|ban(?:ned)?|disabled|blocked|terminated|deactivated)\b/i.test(statusText);
+      const isTrial = /\b(trial|24\s*h(?:our|r)?s?|48\s*h(?:our|r)?s?|test\s*(?:line|account|trial))\b/i.test(`${notes} ${username} ${rawServer}`);
+
+      const isActive = !isSuspended && baseStatus === 'Active';
+      const isExpired = !isSuspended && baseStatus === 'Expired';
+
+      let primaryStatus = baseStatus;
+      let statusKey = baseStatus === 'Active' ? 'active' : (baseStatus === 'Expired' ? 'expired' : 'no_expiration');
+      if (isSuspended) {
+        primaryStatus = 'Suspended / Banned';
+        statusKey = 'suspended';
+      } else if (isTrial && baseStatus !== 'Expired') {
+        primaryStatus = 'Trial';
+        statusKey = 'trial';
+      }
+
+      return {
+        sheetRow: rec.sheetRow,
+        username: username || `(Row ${rec.sheetRow})`,
+        usernameKey: username.toLowerCase(),
+        email,
+        phone,
+        rawServer,
+        server,
+        autoPay: autoPay || 'No',
+        rawAutoPay: autoPay,
+        isAutoPay,
+        notes,
+        expParts,
+        expirationYmd,
+        expirationDisplay,
+        baseStatus,
+        primaryStatus,
+        statusKey,
+        isActive,
+        isExpired,
+        isSuspended,
+        isTrial
+      };
+    }
+
+    function parseActivityTimestampParts(entry) {
+      if (entry && entry.timestamp != null && Number.isFinite(Number(entry.timestamp)) && Number(entry.timestamp) > 0) {
+        const d = new Date(Number(entry.timestamp));
+        if (!isNaN(d.getTime())) return analyticsPartsFromDate(d);
+      }
+      const text = String((entry && (entry.activity || entry.text)) || '');
+      const firstLine = text.split(/\r?\n/)[0] || '';
+      const m = /\bon\s+([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})(?:,\s*at\s+(\d{1,2}):(\d{2})\s*(AM|PM))?/i.exec(firstLine);
+      if (m) {
+        const month = ANALYTICS_MONTH_MAP[m[1].toLowerCase()];
+        const day = Number(m[2]);
+        const year = Number(m[3]);
+        if (month && day >= 1 && day <= 31 && year >= 2000) {
+          return { year, month, day };
+        }
+      }
+      return null;
+    }
+
+    function parseSlashDateToYmd(str) {
+      const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(str || '').trim());
+      if (!m) return '';
+      const month = Number(m[1]);
+      const day = Number(m[2]);
+      const year = Number(m[3]);
+      if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function mapDurationToBucket(rawText) {
+      const s = String(rawText || '').trim().toLowerCase();
+      if (/\b1\s*month\b|\b1m\b/.test(s)) return '1 month';
+      if (/\b3\s*months?\b|\b3m\b/.test(s)) return '3 months';
+      if (/\b6\s*months?\b|\b6m\b/.test(s)) return '6 months';
+      if (/\b1\s*year\b|\b12\s*months?\b|\b1y\b/.test(s)) return '12 months';
+      return 'Custom duration';
+    }
+
+    function parseActivityEntryForAnalytics(rawEntry, lineByRow, lineByUser, canonicalMap) {
+      const text = typeof rawEntry === 'string'
+        ? rawEntry
+        : String((rawEntry && (rawEntry.activity || rawEntry.text)) || '');
+      if (!text.trim()) return null;
+
+      const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const header = lines[0] || '';
+      const bullets = lines.slice(1).map(l => l.replace(/^[-•]\s*/, ''));
+
+      const dateParts = parseActivityTimestampParts(rawEntry);
+      const ymd = dateParts ? formatYmdParts(dateParts) : '';
+      const monthKey = dateParts ? analyticsMonthKeyFromParts(dateParts) : '';
+
+      let actor = (rawEntry && rawEntry.actor) ? String(rawEntry.actor).trim() : '';
+      let summary = header;
+      const onMatch = header.match(/^(.+?)\s+on\s+[A-Za-z]+\s+\d{1,2},\s*\d{4}(?:,\s*at\s+\d{1,2}:\d{2}\s*(?:AM|PM))?[:.]?$/i);
+      const beforeOn = onMatch ? onMatch[1].trim() : header.replace(/[:.]$/, '').trim();
+      if (!actor) {
+        const actorGuess = beforeOn.match(/^([^\s]+)\s+(.+)$/);
+        if (actorGuess) {
+          actor = actorGuess[1];
+          summary = actorGuess[2];
+        }
+      } else if (beforeOn.toLowerCase().startsWith(actor.toLowerCase() + ' ')) {
+        summary = beforeOn.slice(actor.length + 1).trim();
+      } else {
+        summary = beforeOn;
+      }
+      if (!actor) actor = 'Unknown';
+
+      const summaryLower = summary.toLowerCase();
+      const isSystemEvent =
+        /^(logged in|logged out|created app user|added user|updated app user|deleted app user|deleted user|reset password|downloaded|exported)/i.test(summaryLower);
+      if (isSystemEvent) {
+        return {
+          actor,
+          summary,
+          dateParts,
+          ymd,
+          monthKey,
+          isAccountEvent: false,
+          isCreate: false,
+          isExtend: false,
+          isUpdate: false,
+          isDelete: false,
+          durationBucket: null,
+          renewedTiming: null,
+          autoPayEnrolled: false,
+          autoPayCancelled: false,
+          targetUsername: '',
+          targetRow: null,
+          server: '',
+          lineKey: ''
+        };
+      }
+
+      // Extract target username & sheetRow from contactLabel e.g. "john123 (row 45)"
+      let targetRow = null;
+      let targetUsername = '';
+      const rowMatch = summary.match(/\(row\s+(\d+)\)/i) || summary.match(/\brow\s+(\d+)\b/i);
+      if (rowMatch) targetRow = Number(rowMatch[1]);
+
+      const targetMatch = summary.match(/\b(?:created|added|updated|extended|renewed|deleted|restored)(?:\s+and\s+updated)?\s+(?:account\s+|contact\s+|line\s+)?(.+?)(?:\s+\(row\s+\d+\)|\s+by\s+|\s+to\s+|$)/i);
+      if (targetMatch) {
+        targetUsername = targetMatch[1].replace(/^["']|["']$/g, '').trim();
+      }
+      if (!targetUsername) {
+        for (const b of bullets) {
+          const um = /^Username:\s*(?:Added as|Set to|Changed from .+ to)\s+(.+?)\.?$/i.exec(b);
+          if (um) { targetUsername = um[1].trim(); break; }
+        }
+      }
+
+      const matchedLine = (targetRow && lineByRow.get(targetRow)) ||
+        (targetUsername && lineByUser.get(targetUsername.toLowerCase())) || null;
+
+      // Determine server from bullets or current matched line
+      let eventServer = '';
+      for (const b of bullets) {
+        const sm = /^Server:\s*(?:Set to|Changed from .+? to)\s+(.+?)\.?$/i.exec(b);
+        if (sm) { eventServer = resolveCanonicalServer(sm[1], canonicalMap); break; }
+      }
+      if (!eventServer && matchedLine) eventServer = matchedLine.server;
+      if (!eventServer) eventServer = 'Unassigned';
+
+      const isCreate = /^(?:created|added)\s+(?:account|contact|line|\S)/i.test(summaryLower) &&
+        !/added a critical alert/i.test(summaryLower);
+      const isDelete = /^deleted\s+/i.test(summaryLower);
+
+      // Extension / renewal detection
+      let subExtBullet = '';
+      let expChangeBullet = '';
+      let statusChangeBullet = '';
+      let autoPayEnrolled = false;
+      let autoPayCancelled = false;
+
+      for (const b of bullets) {
+        if (/^Subscription Extension:/i.test(b)) subExtBullet = b;
+        if (/^Expiration Date:/i.test(b)) expChangeBullet = b;
+        if (/^Account Status:/i.test(b)) statusChangeBullet = b;
+        if (/^AutoPay:\s*(?:Set to Yes|Changed from .* to Yes)\.?$/i.test(b)) autoPayEnrolled = true;
+        if (/^AutoPay:\s*(?:Changed from Yes to No|Removed \(was Yes\))\.?$/i.test(b)) autoPayCancelled = true;
+      }
+
+      let isExtend = Boolean(subExtBullet) || /^(?:extended|renewed)\b/i.test(summaryLower);
+      let durationBucket = null;
+      let renewedTiming = null;
+
+      // Also detect manual forward Expiration Date extension on an update (even without Subscription Extension dropdown)
+      let prevExpYmd = '';
+      let nextExpYmd = '';
+      if (expChangeBullet) {
+        const cm = /^Expiration Date:\s*Changed from\s+(\d{1,2}\/\d{1,2}\/\d{4})\s+to\s+(\d{1,2}\/\d{1,2}\/\d{4})\.?$/i.exec(expChangeBullet);
+        if (cm) {
+          prevExpYmd = parseSlashDateToYmd(cm[1]);
+          nextExpYmd = parseSlashDateToYmd(cm[2]);
+          if (!isExtend && !isCreate && prevExpYmd && nextExpYmd && nextExpYmd > prevExpYmd) {
+            isExtend = true;
+            durationBucket = 'Custom duration';
+          }
+        }
+      }
+
+      if (isExtend) {
+        if (subExtBullet) {
+          const dm = /^Subscription Extension:\s*Added\s+([^.(]+)/i.exec(subExtBullet);
+          durationBucket = mapDurationToBucket(dm ? dm[1] : subExtBullet);
+        } else if (!durationBucket) {
+          const sm = /\bby\s+(\d+\s*(?:month|months|year|years|week|weeks|day|days|hour|hours))/i.exec(summary);
+          durationBucket = sm ? mapDurationToBucket(sm[1]) : 'Custom duration';
+        }
+
+        if (/renewed from today/i.test(subExtBullet) || /Changed from Expired to Active/i.test(statusChangeBullet) || /^renewed\b/i.test(summaryLower)) {
+          renewedTiming = 'after';
+        } else if (prevExpYmd && ymd) {
+          renewedTiming = prevExpYmd < ymd ? 'after' : 'before';
+        } else if (/starting from today/i.test(subExtBullet)) {
+          renewedTiming = 'before';
+        } else {
+          renewedTiming = 'before';
+        }
+      }
+
+      const isUpdate = !isCreate && !isDelete && (/^updated\b|and updated\b|added a critical alert|removed a critical alert|restored\b/i.test(summaryLower) || (!isExtend && bullets.length > 0));
+
+      const lineKey = matchedLine
+        ? `row:${matchedLine.sheetRow}`
+        : (targetRow ? `row:${targetRow}` : (targetUsername ? `user:${targetUsername.toLowerCase()}` : ''));
+
+      return {
+        actor,
+        summary,
+        bullets,
+        dateParts,
+        ymd,
+        monthKey,
+        isAccountEvent: true,
+        isCreate,
+        isExtend,
+        isUpdate,
+        isDelete,
+        durationBucket,
+        renewedTiming,
+        autoPayEnrolled,
+        autoPayCancelled,
+        targetUsername: targetUsername || (matchedLine ? matchedLine.username : ''),
+        targetRow: targetRow || (matchedLine ? matchedLine.sheetRow : null),
+        matchedLine,
+        server: eventServer,
+        lineKey
+      };
+    }
+
+    function getAnalyticsDateRangeBounds(preset, customStart, customEnd, todayParts) {
+      const todayYmd = formatYmdParts(todayParts);
+      const todayDate = new Date(todayParts.year, todayParts.month - 1, todayParts.day);
+      if (preset === 'today') {
+        return { startYmd: todayYmd, endYmd: todayYmd, label: 'Today' };
+      }
+      if (preset === 'this_week') {
+        const dow = todayDate.getDay(); // Sunday = 0
+        const startD = new Date(todayParts.year, todayParts.month - 1, todayParts.day - dow);
+        return { startYmd: formatYmdParts(analyticsPartsFromDate(startD)), endYmd: todayYmd, label: 'This Week' };
+      }
+      if (preset === 'this_month') {
+        const start = { year: todayParts.year, month: todayParts.month, day: 1 };
+        const end = { year: todayParts.year, month: todayParts.month, day: new Date(todayParts.year, todayParts.month, 0).getDate() };
+        return { startYmd: formatYmdParts(start), endYmd: formatYmdParts(end), label: 'This Month' };
+      }
+      if (preset === 'last_month') {
+        const prev = analyticsAddMonthsKey(todayParts.year, todayParts.month, -1);
+        const start = { year: prev.year, month: prev.month, day: 1 };
+        const end = { year: prev.year, month: prev.month, day: new Date(prev.year, prev.month, 0).getDate() };
+        return { startYmd: formatYmdParts(start), endYmd: formatYmdParts(end), label: 'Last Month' };
+      }
+      if (preset === 'this_year') {
+        return { startYmd: `${todayParts.year}-01-01`, endYmd: `${todayParts.year}-12-31`, label: 'This Year' };
+      }
+      if (preset === 'last_year') {
+        const ly = todayParts.year - 1;
+        return { startYmd: `${ly}-01-01`, endYmd: `${ly}-12-31`, label: 'Last Year' };
+      }
+      if (preset === 'custom') {
+        const s = /^\d{4}-\d{2}-\d{2}$/.test(customStart || '') ? customStart : '';
+        const e = /^\d{4}-\d{2}-\d{2}$/.test(customEnd || '') ? customEnd : '';
+        if (s && e && s > e) return { startYmd: e, endYmd: s, label: `${e} to ${s}` };
+        const lbl = (s || e) ? `${s || 'Start'} to ${e || 'Today'}` : 'Custom Range';
+        return { startYmd: s, endYmd: e, label: lbl };
+      }
+      return { startYmd: '', endYmd: '', label: 'All Time' };
+    }
+
+    function readAnalyticsFilters() {
+      const range = (document.getElementById('analyticsFilterRange') || {}).value || 'all';
+      const customStart = (document.getElementById('analyticsFilterStart') || {}).value || '';
+      const customEnd = (document.getElementById('analyticsFilterEnd') || {}).value || '';
+      const server = (document.getElementById('analyticsFilterServer') || {}).value || 'all';
+      const employee = (document.getElementById('analyticsFilterEmployee') || {}).value || 'all';
+      const status = (document.getElementById('analyticsFilterStatus') || {}).value || 'all';
+      const autoPay = (document.getElementById('analyticsFilterAutoPay') || {}).value || 'all';
+      return { range, customStart, customEnd, server, employee, status, autoPay };
+    }
+
+    function onAnalyticsDatePresetChange() {
+      const range = (document.getElementById('analyticsFilterRange') || {}).value || 'all';
+      const showCustom = range === 'custom';
+      const sw = document.getElementById('analyticsCustomStartWrap');
+      const ew = document.getElementById('analyticsCustomEndWrap');
+      if (sw) sw.hidden = !showCustom;
+      if (ew) ew.hidden = !showCustom;
+      renderAnalyticsDashboard();
+    }
+
+    function resetAnalyticsFilters() {
+      const ids = [
+        ['analyticsFilterRange', 'all'],
+        ['analyticsFilterStart', ''],
+        ['analyticsFilterEnd', ''],
+        ['analyticsFilterServer', 'all'],
+        ['analyticsFilterEmployee', 'all'],
+        ['analyticsFilterStatus', 'all'],
+        ['analyticsFilterAutoPay', 'all']
+      ];
+      ids.forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      onAnalyticsDatePresetChange();
+    }
+
+    function populateAnalyticsFilterOptions(allLines, parsedEvents) {
+      const serverSel = document.getElementById('analyticsFilterServer');
+      if (serverSel) {
+        const prev = serverSel.value || 'all';
+        const servers = Array.from(new Set(allLines.map(l => l.server))).sort((a, b) => {
+          if (a === 'Unassigned') return 1;
+          if (b === 'Unassigned') return -1;
+          return a.localeCompare(b);
+        });
+        serverSel.innerHTML = '<option value="all">All Servers</option>' +
+          servers.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+        serverSel.value = servers.includes(prev) ? prev : 'all';
+      }
+
+      const empSel = document.getElementById('analyticsFilterEmployee');
+      if (empSel) {
+        const prev = empSel.value || 'all';
+        const empSet = new Set();
+        (analyticsState.rawUsers || []).forEach(u => {
+          if (u && u.username) empSet.add(String(u.username).trim());
+        });
+        (parsedEvents || []).forEach(ev => {
+          if (ev && ev.actor && ev.actor !== 'Unknown') empSet.add(ev.actor);
+        });
+        const employees = Array.from(empSet).sort((a, b) => a.localeCompare(b));
+        empSel.innerHTML = '<option value="all">All Employees</option>' +
+          employees.map(e => `<option value="${escapeHTML(e)}">${escapeHTML(e)}</option>`).join('');
+        empSel.value = employees.includes(prev) ? prev : 'all';
+      }
+    }
+
+    function computeAnalyticsModel() {
+      const todayParts = todayYmdParts();
+      const todayYmd = formatYmdParts(todayParts);
+      const todayDayNum = analyticsYmdToDayNum(todayYmd);
+
+      const sourceRecs = getSourceRecordsForAnalytics();
+      const canonicalMap = buildCanonicalServerMap(sourceRecs.map(r => r.row));
+      const allLines = sourceRecs.map(r => classifyCustomerLine(r, todayParts, canonicalMap));
+
+      const lineByRow = new Map();
+      const lineByUser = new Map();
+      allLines.forEach(line => {
+        lineByRow.set(line.sheetRow, line);
+        if (line.usernameKey) lineByUser.set(line.usernameKey, line);
+      });
+
+      const rawActivity = analyticsState.rawActivity.length
+        ? analyticsState.rawActivity
+        : getLocalActivity();
+
+      const allEvents = [];
+      (rawActivity || []).forEach(entry => {
+        const ev = parseActivityEntryForAnalytics(entry, lineByRow, lineByUser, canonicalMap);
+        if (ev) allEvents.push(ev);
+      });
+
+      populateAnalyticsFilterOptions(allLines, allEvents);
+      const filters = readAnalyticsFilters();
+      const dateBounds = getAnalyticsDateRangeBounds(filters.range, filters.customStart, filters.customEnd, todayParts);
+
+      // If an employee filter is active, identify which lines that employee touched in Activity Log
+      let employeeLineKeys = null;
+      if (filters.employee !== 'all') {
+        employeeLineKeys = new Set();
+        allEvents.forEach(ev => {
+          if (ev.isAccountEvent && ev.actor.toLowerCase() === filters.employee.toLowerCase() && ev.lineKey) {
+            employeeLineKeys.add(ev.lineKey);
+          }
+        });
+      }
+
+      function lineMatchesFilters(line) {
+        if (filters.server !== 'all' && line.server !== filters.server) return false;
+        if (filters.autoPay === 'yes' && !line.isAutoPay) return false;
+        if (filters.autoPay === 'no' && line.isAutoPay) return false;
+        if (filters.status === 'active' && !line.isActive) return false;
+        if (filters.status === 'expired' && !line.isExpired) return false;
+        if (filters.status === 'suspended' && !line.isSuspended) return false;
+        if (filters.status === 'trial' && !line.isTrial) return false;
+        if (filters.status === 'no_expiration' && line.baseStatus !== 'No Expiration') return false;
+        if (employeeLineKeys && !employeeLineKeys.has(`row:${line.sheetRow}`)) return false;
+        return true;
+      }
+
+      const lines = allLines.filter(lineMatchesFilters);
+      const filteredLineRowSet = new Set(lines.map(l => l.sheetRow));
+
+      function eventMatchesFilters(ev, applyDateRange) {
+        if (!ev.isAccountEvent) return false;
+        if (filters.employee !== 'all' && ev.actor.toLowerCase() !== filters.employee.toLowerCase()) return false;
+        if (filters.server !== 'all' && ev.server !== filters.server) return false;
+        if (filters.status !== 'all' || filters.autoPay !== 'all') {
+          if (!ev.matchedLine || !filteredLineRowSet.has(ev.matchedLine.sheetRow)) return false;
+        }
+        if (applyDateRange && (dateBounds.startYmd || dateBounds.endYmd)) {
+          if (!ev.ymd) return false;
+          if (dateBounds.startYmd && ev.ymd < dateBounds.startYmd) return false;
+          if (dateBounds.endYmd && ev.ymd > dateBounds.endYmd) return false;
+        }
+        return true;
+      }
+
+      const eventsInRange = allEvents.filter(ev => eventMatchesFilters(ev, true));
+      const eventsAllDates = allEvents.filter(ev => eventMatchesFilters(ev, false));
+
+      // ---- 1. Server Distribution (exact database counts & matching %) ----
+      const serverMap = new Map();
+      lines.forEach(line => {
+        if (!serverMap.has(line.server)) serverMap.set(line.server, []);
+        serverMap.get(line.server).push(line);
+      });
+      const serverDistribution = Array.from(serverMap.entries())
+        .map(([server, list]) => ({
+          server,
+          count: list.length,
+          pct: lines.length ? (list.length / lines.length) * 100 : 0,
+          lines: list
+        }))
+        .sort((a, b) => (b.count - a.count) || a.server.localeCompare(b.server));
+      serverDistribution.forEach((s, idx) => { s.color = analyticsColorForIndex(idx); });
+
+      // ---- 2. Customer Line Statistics ----
+      const activeLines = lines.filter(l => l.isActive);
+      const expiredLines = lines.filter(l => l.isExpired);
+      const suspendedLines = lines.filter(l => l.isSuspended);
+      const trialLines = lines.filter(l => l.isTrial);
+      const noExpirationLines = lines.filter(l => !l.isSuspended && l.baseStatus === 'No Expiration');
+      const autoPayYesLines = lines.filter(l => l.isAutoPay);
+      const autoPayNoLines = lines.filter(l => !l.isAutoPay);
+
+      const createEvents = eventsInRange.filter(e => e.isCreate);
+      const extendEvents = eventsInRange.filter(e => e.isExtend);
+      const uniqueCreatedLines = collectUniqueLinesFromEvents(createEvents);
+      const uniqueExtendedLines = collectUniqueLinesFromEvents(extendEvents);
+
+      // ---- 3. Expiration Analytics ----
+      const thisMonthKey = analyticsMonthKeyFromParts(todayParts);
+      const nextMonthInfo = analyticsAddMonthsKey(todayParts.year, todayParts.month, 1);
+
+      const expToday = [];
+      const exp7 = [];
+      const exp15 = [];
+      const exp30 = [];
+      const expThisMonth = [];
+      const expNextMonth = [];
+
+      const forecast12 = [];
+      const forecastMap = new Map();
+      for (let i = 0; i < 12; i++) {
+        const mInfo = analyticsAddMonthsKey(todayParts.year, todayParts.month, i);
+        const bucket = { key: mInfo.key, label: mInfo.label, shortLabel: ANALYTICS_MONTH_SHORT[mInfo.month - 1], year: mInfo.year, lines: [] };
+        forecast12.push(bucket);
+        forecastMap.set(mInfo.key, bucket);
+      }
+
+      lines.forEach(line => {
+        if (!line.expParts || line.isSuspended) return;
+        const dayDiff = analyticsYmdToDayNum(line.expirationYmd) - todayDayNum;
+        if (dayDiff === 0) expToday.push(line);
+        if (dayDiff >= 0 && dayDiff <= 7) exp7.push(line);
+        if (dayDiff >= 0 && dayDiff <= 15) exp15.push(line);
+        if (dayDiff >= 0 && dayDiff <= 30) exp30.push(line);
+        const mk = analyticsMonthKeyFromParts(line.expParts);
+        if (mk === thisMonthKey) expThisMonth.push(line);
+        if (mk === nextMonthInfo.key) expNextMonth.push(line);
+        if (forecastMap.has(mk)) forecastMap.get(mk).lines.push(line);
+      });
+
+      // ---- 4. Renewal and Extension Analytics ----
+      const weekBounds = getAnalyticsDateRangeBounds('this_week', '', '', todayParts);
+      const monthBounds = getAnalyticsDateRangeBounds('this_month', '', '', todayParts);
+      const yearBounds = getAnalyticsDateRangeBounds('this_year', '', '', todayParts);
+
+      const extAll = eventsAllDates.filter(e => e.isExtend);
+      const extToday = extAll.filter(e => e.ymd === todayYmd);
+      const extThisWeek = extAll.filter(e => e.ymd && e.ymd >= weekBounds.startYmd && e.ymd <= weekBounds.endYmd);
+      const extThisMonth = extAll.filter(e => e.ymd && e.ymd >= monthBounds.startYmd && e.ymd <= monthBounds.endYmd);
+      const extThisYear = extAll.filter(e => e.ymd && e.ymd >= yearBounds.startYmd && e.ymd <= yearBounds.endYmd);
+
+      const renewedBeforeEvents = extendEvents.filter(e => e.renewedTiming === 'before');
+      const renewedAfterEvents = extendEvents.filter(e => e.renewedTiming === 'after');
+      const renewedBeforeUnique = collectUniqueLinesFromEvents(renewedBeforeEvents);
+      const renewedAfterUnique = collectUniqueLinesFromEvents(renewedAfterEvents);
+
+      // Expired without renewing: currently expired lines (not suspended)
+      const expiredWithoutRenewing = expiredLines;
+      const renewalDenom = uniqueExtendedLines.keyCount + expiredWithoutRenewing.length;
+      const renewalRatePct = renewalDenom > 0 ? (uniqueExtendedLines.keyCount / renewalDenom) * 100 : null;
+      const activeRetentionDenom = activeLines.length + expiredLines.length;
+      const retentionRatePct = activeRetentionDenom > 0 ? (activeLines.length / activeRetentionDenom) * 100 : null;
+
+      // Extensions by duration
+      const durationOrder = ['1 month', '3 months', '6 months', '12 months', 'Custom duration'];
+      const durationBuckets = durationOrder.map((label, idx) => {
+        const evs = extendEvents.filter(e => (e.durationBucket || 'Custom duration') === label);
+        return { label, count: evs.length, events: evs, lines: collectUniqueLinesFromEvents(evs).lines, color: analyticsColorForIndex(idx) };
+      });
+
+      // Extensions by employee
+      const extByEmpMap = new Map();
+      extendEvents.forEach(ev => {
+        if (!extByEmpMap.has(ev.actor)) extByEmpMap.set(ev.actor, []);
+        extByEmpMap.get(ev.actor).push(ev);
+      });
+      const extensionsByEmployee = Array.from(extByEmpMap.entries())
+        .map(([employee, evs], idx) => ({
+          label: employee,
+          count: evs.length,
+          uniqueCount: collectUniqueLinesFromEvents(evs).keyCount,
+          events: evs,
+          lines: collectUniqueLinesFromEvents(evs).lines,
+          color: analyticsColorForIndex(idx)
+        }))
+        .sort((a, b) => (b.count - a.count) || a.label.localeCompare(b.label));
+
+      // Extensions by server
+      const extBySrvMap = new Map();
+      extendEvents.forEach(ev => {
+        const srv = ev.server || 'Unassigned';
+        if (!extBySrvMap.has(srv)) extBySrvMap.set(srv, []);
+        extBySrvMap.get(srv).push(ev);
+      });
+      const extensionsByServer = Array.from(extBySrvMap.entries())
+        .map(([server, evs], idx) => ({
+          label: server,
+          count: evs.length,
+          uniqueCount: collectUniqueLinesFromEvents(evs).keyCount,
+          events: evs,
+          lines: collectUniqueLinesFromEvents(evs).lines,
+          color: analyticsColorForIndex(idx)
+        }))
+        .sort((a, b) => (b.count - a.count) || a.label.localeCompare(b.label));
+
+      // ---- 5. AutoPay Analytics ----
+      const autoPayEnrollEvents = eventsInRange.filter(e => e.autoPayEnrolled);
+      const autoPayCancelEvents = eventsInRange.filter(e => e.autoPayCancelled);
+      const autoPayByServer = serverDistribution.map(s => {
+        const enrolled = s.lines.filter(l => l.isAutoPay);
+        const notEnrolled = s.lines.filter(l => !l.isAutoPay);
+        return {
+          server: s.server,
+          total: s.count,
+          enrolledCount: enrolled.length,
+          notEnrolledCount: notEnrolled.length,
+          adoptionPct: s.count ? (enrolled.length / s.count) * 100 : 0,
+          enrolledLines: enrolled,
+          notEnrolledLines: notEnrolled,
+          color: s.color
+        };
+      });
+
+      // ---- 6. Customer Growth Analytics (strictly real Activity Log + real Expiration dates) ----
+      const monthKeysSet = new Set();
+      eventsInRange.forEach(ev => {
+        if (ev.monthKey && (ev.isCreate || ev.isExtend)) monthKeysSet.add(ev.monthKey);
+      });
+      // Include months of actual past/current expirations within the date range (up to current month)
+      lines.forEach(line => {
+        if (!line.expParts || line.isSuspended) return;
+        const mk = analyticsMonthKeyFromParts(line.expParts);
+        if (line.expirationYmd > todayYmd) return; // only already-expired lines count in historical expired-by-month
+        if (dateBounds.startYmd && line.expirationYmd < dateBounds.startYmd) return;
+        if (dateBounds.endYmd && line.expirationYmd > dateBounds.endYmd) return;
+        monthKeysSet.add(mk);
+      });
+
+      const sortedMonths = Array.from(monthKeysSet).sort().slice(-12);
+      const growthByMonth = sortedMonths.map(mk => {
+        const newEvs = createEvents.filter(e => e.monthKey === mk);
+        const renEvs = extendEvents.filter(e => e.monthKey === mk);
+        const expLines = lines.filter(l => l.expParts && !l.isSuspended && l.expirationYmd <= todayYmd && analyticsMonthKeyFromParts(l.expParts) === mk);
+        const newCount = newEvs.length;
+        const renCount = renEvs.length;
+        const expCount = expLines.length;
+        const net = newCount - expCount;
+        const retDen = renCount + expCount;
+        const retentionPct = retDen > 0 ? (renCount / retDen) * 100 : null;
+        return {
+          key: mk,
+          label: analyticsMonthLabel(mk),
+          newCount,
+          renewalsCount: renCount,
+          expiredCount: expCount,
+          net,
+          retentionPct,
+          newLines: collectUniqueLinesFromEvents(newEvs).lines,
+          renewedLines: collectUniqueLinesFromEvents(renEvs).lines,
+          expiredLines: expLines
+        };
+      });
+
+      // Historical customer growth by server (monthly new + renewals per server from Activity Log)
+      const growthServersTop = serverDistribution.slice(0, 6).map(s => s.server);
+      const growthMonthsActivity = Array.from(new Set(
+        eventsInRange.filter(e => e.monthKey && (e.isCreate || e.isExtend)).map(e => e.monthKey)
+      )).sort().slice(-12);
+
+      const growthByServerSeries = growthServersTop.map((srv, idx) => ({
+        server: srv,
+        color: analyticsColorForIndex(idx),
+        points: growthMonthsActivity.map(mk => {
+          const evs = eventsInRange.filter(e => e.monthKey === mk && e.server === srv && (e.isCreate || e.isExtend));
+          return {
+            key: mk,
+            label: analyticsMonthLabel(mk),
+            created: evs.filter(e => e.isCreate).length,
+            renewed: evs.filter(e => e.isExtend).length,
+            total: evs.length,
+            lines: collectUniqueLinesFromEvents(evs).lines
+          };
+        })
+      })).filter(s => s.points.some(p => p.total > 0));
+
+      // ---- 7. Employee Performance Analytics ----
+      const empMap = new Map();
+      (analyticsState.rawUsers || []).forEach(u => {
+        if (!u || !u.username) return;
+        const name = String(u.username).trim();
+        if (filters.employee !== 'all' && name.toLowerCase() !== filters.employee.toLowerCase()) return;
+        empMap.set(name, {
+          employee: name,
+          role: u.role === 'admin' ? 'Admin' : 'User',
+          createdCount: 0,
+          extendedLineKeys: new Set(),
+          extensionsProcessed: 0,
+          accountsUpdated: 0,
+          autoPayEnrollments: 0,
+          events: []
+        });
+      });
+
+      eventsInRange.forEach(ev => {
+        const name = ev.actor || 'Unknown';
+        if (!empMap.has(name)) {
+          empMap.set(name, {
+            employee: name,
+            role: name.toLowerCase() === 'admin' ? 'Admin' : 'Staff',
+            createdCount: 0,
+            extendedLineKeys: new Set(),
+            extensionsProcessed: 0,
+            accountsUpdated: 0,
+            autoPayEnrollments: 0,
+            events: []
+          });
+        }
+        const rec = empMap.get(name);
+        rec.events.push(ev);
+        if (ev.isCreate) rec.createdCount++;
+        if (ev.isExtend) {
+          rec.extensionsProcessed++;
+          if (ev.lineKey) rec.extendedLineKeys.add(ev.lineKey);
+        }
+        if (ev.isUpdate) rec.accountsUpdated++;
+        if (ev.autoPayEnrolled) rec.autoPayEnrollments++;
+      });
+
+      const employeePerformance = Array.from(empMap.values())
+        .map((rec, idx) => ({
+          employee: rec.employee,
+          role: rec.role,
+          createdCount: rec.createdCount,
+          uniqueLinesExtended: rec.extendedLineKeys.size,
+          extensionsProcessed: rec.extensionsProcessed,
+          accountsUpdated: rec.accountsUpdated,
+          autoPayEnrollments: rec.autoPayEnrollments,
+          totalActions: rec.createdCount + rec.extensionsProcessed + rec.accountsUpdated,
+          lines: collectUniqueLinesFromEvents(rec.events).lines,
+          color: analyticsColorForIndex(idx)
+        }))
+        .sort((a, b) => (b.totalActions - a.totalActions) || a.employee.localeCompare(b.employee));
+
+      return {
+        generatedAt: new Date(),
+        todayYmd,
+        filters,
+        dateBounds,
+        totalDatabaseLines: allLines.length,
+        totalActivityEntries: allEvents.filter(e => e.isAccountEvent).length,
+        activityInRangeCount: eventsInRange.length,
+        lines,
+        serverDistribution,
+        stats: {
+          total: lines.length,
+          active: activeLines,
+          expired: expiredLines,
+          suspended: suspendedLines,
+          trial: trialLines,
+          noExpiration: noExpirationLines,
+          autoPayYes: autoPayYesLines,
+          autoPayNo: autoPayNoLines,
+          autoPayPct: lines.length ? (autoPayYesLines.length / lines.length) * 100 : 0,
+          newLinesCreatedCount: createEvents.length,
+          newLinesCreatedLines: uniqueCreatedLines.lines,
+          extendedCount: extendEvents.length,
+          extendedLines: uniqueExtendedLines.lines
+        },
+        expirations: {
+          today: expToday,
+          next7: exp7,
+          next15: exp15,
+          next30: exp30,
+          thisMonth: expThisMonth,
+          nextMonth: expNextMonth,
+          thisMonthLabel: analyticsMonthLabel(thisMonthKey),
+          nextMonthLabel: nextMonthInfo.label,
+          forecast12
+        },
+        renewals: {
+          todayCount: extToday.length,
+          todayLines: collectUniqueLinesFromEvents(extToday).lines,
+          weekCount: extThisWeek.length,
+          weekLines: collectUniqueLinesFromEvents(extThisWeek).lines,
+          monthCount: extThisMonth.length,
+          monthLines: collectUniqueLinesFromEvents(extThisMonth).lines,
+          yearCount: extThisYear.length,
+          yearLines: collectUniqueLinesFromEvents(extThisYear).lines,
+          totalProcessed: extendEvents.length,
+          uniqueRenewedCount: uniqueExtendedLines.keyCount,
+          uniqueRenewedLines: uniqueExtendedLines.lines,
+          renewedBeforeCount: renewedBeforeUnique.keyCount,
+          renewedBeforeLines: renewedBeforeUnique.lines,
+          renewedAfterCount: renewedAfterUnique.keyCount,
+          renewedAfterLines: renewedAfterUnique.lines,
+          expiredWithoutRenewing,
+          renewalRatePct,
+          retentionRatePct,
+          byDuration: durationBuckets,
+          byEmployee: extensionsByEmployee,
+          byServer: extensionsByServer
+        },
+        autoPay: {
+          enrolled: autoPayYesLines,
+          notEnrolled: autoPayNoLines,
+          adoptionPct: lines.length ? (autoPayYesLines.length / lines.length) * 100 : 0,
+          newEnrollmentsCount: autoPayEnrollEvents.length,
+          newEnrollmentLines: collectUniqueLinesFromEvents(autoPayEnrollEvents).lines,
+          cancellationsCount: autoPayCancelEvents.length,
+          cancellationLines: collectUniqueLinesFromEvents(autoPayCancelEvents).lines,
+          byServer: autoPayByServer
+        },
+        growth: {
+          byMonth: growthByMonth,
+          byServerMonths: growthMonthsActivity.map(analyticsMonthLabel),
+          byServerSeries: growthByServerSeries
+        },
+        employeePerformance
+      };
+    }
+
+    function collectUniqueLinesFromEvents(events) {
+      const seen = new Set();
+      const lines = [];
+      const allKeys = new Set();
+      (events || []).forEach(ev => {
+        if (ev.lineKey) allKeys.add(ev.lineKey);
+        if (ev.matchedLine && !seen.has(ev.matchedLine.sheetRow)) {
+          seen.add(ev.matchedLine.sheetRow);
+          lines.push(ev.matchedLine);
+        }
+      });
+      return { lines, keyCount: Math.max(lines.length, allKeys.size) };
+    }
+
+    /* ---------- Drill-Down Registration & Viewer ---------- */
+    function registerAnalyticsDrilldown(key, title, subtitle, lines) {
+      analyticsState.drilldownItems[key] = {
+        title,
+        subtitle: subtitle || '',
+        lines: Array.isArray(lines) ? lines : []
+      };
+      return key;
+    }
+
+    function openAnalyticsDrilldown(key) {
+      if (!isAdminSession()) return;
+      const item = analyticsState.drilldownItems[key];
+      if (!item) return;
+      analyticsState.activeDrilldown = item;
+      const modal = document.getElementById('analyticsDrilldownModal');
+      const titleEl = document.getElementById('analyticsDrilldownTitle');
+      const subEl = document.getElementById('analyticsDrilldownSub');
+      const searchEl = document.getElementById('analyticsDrilldownSearch');
+      if (titleEl) titleEl.textContent = item.title;
+      if (subEl) subEl.textContent = `${analyticsFmtNum(item.lines.length)} customer line${item.lines.length === 1 ? '' : 's'}${item.subtitle ? ' · ' + item.subtitle : ''}`;
+      if (searchEl) searchEl.value = '';
+      renderAnalyticsDrilldownRows();
+      if (modal) {
+        modal.hidden = false;
+        modal.classList.add('open');
+      }
+      hideAnalyticsTooltip();
+    }
+
+    function closeAnalyticsDrilldown() {
+      const modal = document.getElementById('analyticsDrilldownModal');
+      if (modal) {
+        modal.classList.remove('open');
+        modal.hidden = true;
+      }
+      analyticsState.activeDrilldown = null;
+    }
+
+    function statusChipHtml(line) {
+      const cls = line.statusKey === 'active' ? 'is-active'
+        : line.statusKey === 'expired' ? 'is-expired'
+        : line.statusKey === 'suspended' ? 'is-suspended'
+        : line.statusKey === 'trial' ? 'is-trial' : 'is-none';
+      return `<span class="analytics-status-chip ${cls}">${escapeHTML(line.primaryStatus)}</span>`;
+    }
+
+    function renderAnalyticsDrilldownRows() {
+      const body = document.getElementById('analyticsDrilldownBody');
+      if (!body || !analyticsState.activeDrilldown) return;
+      const q = String((document.getElementById('analyticsDrilldownSearch') || {}).value || '').trim().toLowerCase();
+      const rows = analyticsState.activeDrilldown.lines.filter(l => {
+        if (!q) return true;
+        return l.username.toLowerCase().includes(q) ||
+          l.server.toLowerCase().includes(q) ||
+          l.email.toLowerCase().includes(q) ||
+          l.phone.toLowerCase().includes(q) ||
+          l.primaryStatus.toLowerCase().includes(q);
+      });
+
+      if (!rows.length) {
+        body.innerHTML = '<div class="analytics-empty-note">No matching customer lines found.</div>';
+        return;
+      }
+
+      const maxShow = 500;
+      const shown = rows.slice(0, maxShow);
+      body.innerHTML = `
+        <div class="analytics-table-wrap">
+          <table class="analytics-table">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Server</th>
+                <th>Status</th>
+                <th>AutoPay</th>
+                <th>Expiration</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${shown.map(l => `
+                <tr>
+                  <td><strong>${escapeHTML(l.username)}</strong></td>
+                  <td>${escapeHTML(l.server)}</td>
+                  <td>${statusChipHtml(l)}</td>
+                  <td>${l.isAutoPay ? 'Yes' : 'No'}</td>
+                  <td>${escapeHTML(l.expirationDisplay)}</td>
+                  <td>${escapeHTML(l.phone || '—')}</td>
+                  <td>${escapeHTML(l.email || '—')}</td>
+                  <td><button type="button" class="analytics-open-row-btn" onclick="openCustomerLineFromAnalytics(${Number(l.sheetRow)})">Open in Table</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        ${rows.length > maxShow ? `<p style="margin:8px 0 0;font-size:0.76rem;color:var(--app-muted)">Showing first ${maxShow} of ${analyticsFmtNum(rows.length)} lines. Use the filter box above or export CSV to view all.</p>` : ''}
+      `;
+    }
+
+    function openCustomerLineFromAnalytics(sheetRow) {
+      if (!isAdminSession()) return;
+      const rec = (allRecords || []).find(r => r.sheetRow === sheetRow);
+      closeAnalyticsDrilldown();
+      closeSettingsPage();
+      if (!rec) return;
+      const username = String(rec.row[0] || '').trim();
+      const sq = document.getElementById('searchQuery');
+      if (sq && username) {
+        sq.value = username;
+        searchData();
+      }
+      setTimeout(() => {
+        const tr = document.querySelector(`#dataTable tbody tr[data-row="${sheetRow}"]`);
+        if (tr) {
+          tr.click();
+          tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 60);
+    }
+
+    function exportAnalyticsDrilldownCsv() {
+      if (!isAdminSession() || !analyticsState.activeDrilldown) return;
+      const headers = ['Row', 'Username', 'Server', 'Status', 'AutoPay', 'Expiration Date', 'Phone', 'Email', 'Notes'];
+      const rows = analyticsState.activeDrilldown.lines.map(l => [
+        l.sheetRow, l.username, l.server, l.primaryStatus, l.isAutoPay ? 'Yes' : 'No',
+        l.expirationYmd || '', l.phone, l.email, l.notes
+      ]);
+      const lines = [headers.map(csvEscapeCell).join(',')];
+      rows.forEach(r => lines.push(r.map(csvEscapeCell).join(',')));
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const slug = analyticsState.activeDrilldown.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'lines';
+      triggerBlobDownload(blob, `webviewonline-analytics-${slug}.csv`);
+    }
+
+    /* ---------- Interactive Tooltip Helpers ---------- */
+    function showAnalyticsTooltip(evt, text) {
+      const tip = document.getElementById('analyticsTooltip');
+      if (!tip || !text) return;
+      tip.textContent = text;
+      tip.hidden = false;
+      moveAnalyticsTooltip(evt);
+    }
+
+    function moveAnalyticsTooltip(evt) {
+      const tip = document.getElementById('analyticsTooltip');
+      if (!tip || tip.hidden || !evt) return;
+      const pad = 14;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const rect = tip.getBoundingClientRect();
+      let left = evt.clientX + pad;
+      let top = evt.clientY + pad;
+      if (left + rect.width + 8 > vw) left = Math.max(8, evt.clientX - rect.width - pad);
+      if (top + rect.height + 8 > vh) top = Math.max(8, evt.clientY - rect.height - pad);
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+
+    function hideAnalyticsTooltip() {
+      const tip = document.getElementById('analyticsTooltip');
+      if (tip) tip.hidden = true;
+    }
+
+    function bindAnalyticsInteractiveElements(root) {
+      if (!root) return;
+      root.querySelectorAll('[data-tip]').forEach(el => {
+        el.addEventListener('mouseenter', e => showAnalyticsTooltip(e, el.getAttribute('data-tip')));
+        el.addEventListener('mousemove', e => moveAnalyticsTooltip(e));
+        el.addEventListener('mouseleave', hideAnalyticsTooltip);
+      });
+      root.querySelectorAll('[data-drill]').forEach(el => {
+        el.addEventListener('click', () => openAnalyticsDrilldown(el.getAttribute('data-drill')));
+      });
+    }
+
+    /* ---------- Pure SVG Interactive Chart Builders ---------- */
+    function buildSvgDonutChart(slices, totalCount) {
+      if (!slices.length || totalCount <= 0) {
+        return '<div class="analytics-empty-note">No customer lines match the active filters.</div>';
+      }
+      const size = 200;
+      const cx = 100;
+      const cy = 100;
+      const rOuter = 88;
+      const rInner = 52;
+      let angle = -Math.PI / 2;
+      const paths = [];
+
+      slices.forEach(s => {
+        const frac = s.count / totalCount;
+        if (frac <= 0) return;
+        const tip = `${s.server}\nLines: ${analyticsFmtNum(s.count)}\nShare: ${s.pct.toFixed(1)}%\nClick to view lines`;
+        if (frac >= 0.9999) {
+          paths.push(
+            `<circle cx="${cx}" cy="${cy}" r="${(rOuter + rInner) / 2}" fill="none" stroke="${s.color}" stroke-width="${rOuter - rInner}" class="analytics-chart-clickable" data-tip="${escapeHTML(tip)}" data-drill="${escapeHTML(s.drillKey)}"></circle>`
+          );
+          return;
+        }
+        const endAngle = angle + frac * Math.PI * 2;
+        const largeArc = frac > 0.5 ? 1 : 0;
+        const x1 = cx + rOuter * Math.cos(angle);
+        const y1 = cy + rOuter * Math.sin(angle);
+        const x2 = cx + rOuter * Math.cos(endAngle);
+        const y2 = cy + rOuter * Math.sin(endAngle);
+        const x3 = cx + rInner * Math.cos(endAngle);
+        const y3 = cy + rInner * Math.sin(endAngle);
+        const x4 = cx + rInner * Math.cos(angle);
+        const y4 = cy + rInner * Math.sin(angle);
+        const d = [
+          `M ${x1.toFixed(2)} ${y1.toFixed(2)}`,
+          `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+          `L ${x3.toFixed(2)} ${y3.toFixed(2)}`,
+          `A ${rInner} ${rInner} 0 ${largeArc} 0 ${x4.toFixed(2)} ${y4.toFixed(2)}`,
+          'Z'
+        ].join(' ');
+        paths.push(`<path d="${d}" fill="${s.color}" stroke="#ffffff" stroke-width="1.5" class="analytics-chart-clickable" data-tip="${escapeHTML(tip)}" data-drill="${escapeHTML(s.drillKey)}"></path>`);
+        angle = endAngle;
+      });
+
+      const svg = `
+        <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Server distribution pie chart">
+          ${paths.join('')}
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">${analyticsFmtNum(totalCount)}</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">TOTAL LINES</text>
+        </svg>
+      `;
+
+      const legend = slices.map(s => `
+        <div class="analytics-legend-item" data-drill="${escapeHTML(s.drillKey)}" data-tip="${escapeHTML(`${s.server}: ${analyticsFmtNum(s.count)} lines (${s.pct.toFixed(1)}%)`)}">
+          <div class="analytics-legend-left">
+            <span class="analytics-swatch" style="background:${s.color}"></span>
+            <span class="analytics-legend-name">${escapeHTML(s.server)}</span>
+          </div>
+          <span class="analytics-legend-val"><strong>${s.pct.toFixed(1)}%</strong> (${analyticsFmtNum(s.count)})</span>
+        </div>
+      `).join('');
+
+      return `<div class="analytics-pie-layout"><div class="analytics-svg-wrap">${svg}</div><div class="analytics-legend">${legend}</div></div>`;
+    }
+
+    function buildSvgHorizontalBarChart(items, emptyText) {
+      if (!items.length) {
+        return `<div class="analytics-empty-note">${escapeHTML(emptyText || 'No data available for the active filters.')}</div>`;
+      }
+      const maxVal = Math.max(1, ...items.map(i => i.count));
+      const rowH = 30;
+      const padTop = 8;
+      const padBottom = 10;
+      const labelW = 132;
+      const rightW = 108;
+      const width = 540;
+      const barAreaW = width - labelW - rightW;
+      const height = padTop + items.length * rowH + padBottom;
+
+      const bars = items.map((item, idx) => {
+        const y = padTop + idx * rowH;
+        const barW = Math.max(item.count > 0 ? 4 : 0, (item.count / maxVal) * barAreaW);
+        const label = item.label.length > 18 ? item.label.slice(0, 17) + '…' : item.label;
+        const tip = item.tip || `${item.label}\nCount: ${analyticsFmtNum(item.count)}\nClick to view lines`;
+        const valText = item.valueText || analyticsFmtNum(item.count);
+        const drillAttr = item.drillKey ? ` data-drill="${escapeHTML(item.drillKey)}"` : '';
+        return `
+          <g class="${item.drillKey ? 'analytics-chart-clickable' : ''}" data-tip="${escapeHTML(tip)}"${drillAttr}>
+            <text x="${labelW - 8}" y="${y + 17}" text-anchor="end" font-size="11.5" font-weight="600" fill="#334155">${escapeHTML(label)}</text>
+            <rect x="${labelW}" y="${y + 5}" width="${barAreaW}" height="18" rx="5" fill="#f1f5f9"></rect>
+            <rect x="${labelW}" y="${y + 5}" width="${barW.toFixed(1)}" height="18" rx="5" fill="${item.color || '#2563eb'}"></rect>
+            <text x="${labelW + barAreaW + 8}" y="${y + 17}" text-anchor="start" font-size="11.5" font-weight="700" fill="#0f172a">${escapeHTML(valText)}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `<div class="analytics-svg-wrap"><svg viewBox="0 0 ${width} ${height}" role="img">${bars}</svg></div>`;
+    }
+
+    function buildSvgVerticalBarChart(items, opts) {
+      const o = opts || {};
+      if (!items.length) {
+        return `<div class="analytics-empty-note">${escapeHTML(o.emptyText || 'No data available.')}</div>`;
+      }
+      const maxVal = Math.max(1, ...items.map(i => i.count));
+      const width = o.width || 720;
+      const height = o.height || 230;
+      const padL = 42;
+      const padR = 16;
+      const padT = 22;
+      const padB = 46;
+      const chartW = width - padL - padR;
+      const chartH = height - padT - padB;
+      const step = chartW / items.length;
+      const barW = Math.min(38, Math.max(12, step * 0.62));
+
+      const gridLines = [];
+      for (let g = 0; g <= 4; g++) {
+        const val = Math.round((maxVal * g) / 4);
+        const y = padT + chartH - (g / 4) * chartH;
+        gridLines.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3"></line>`);
+        gridLines.push(`<text x="${padL - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b">${analyticsFmtNum(val)}</text>`);
+      }
+
+      const bars = items.map((item, idx) => {
+        const cx = padL + idx * step + step / 2;
+        const x = cx - barW / 2;
+        const h = item.count > 0 ? Math.max(3, (item.count / maxVal) * chartH) : 0;
+        const y = padT + chartH - h;
+        const tip = item.tip || `${item.label}\nCount: ${analyticsFmtNum(item.count)}\nClick to view lines`;
+        const drillAttr = item.drillKey ? ` data-drill="${escapeHTML(item.drillKey)}"` : '';
+        return `
+          <g class="${item.drillKey ? 'analytics-chart-clickable' : ''}" data-tip="${escapeHTML(tip)}"${drillAttr}>
+            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${item.color || o.color || '#2563eb'}"></rect>
+            ${item.count > 0 ? `<text x="${cx.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${analyticsFmtNum(item.count)}</text>` : ''}
+            <text x="${cx.toFixed(1)}" y="${padT + chartH + 16}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">${escapeHTML(item.shortLabel || item.label)}</text>
+            ${item.subLabel ? `<text x="${cx.toFixed(1)}" y="${padT + chartH + 30}" text-anchor="middle" font-size="9.5" fill="#94a3b8">${escapeHTML(item.subLabel)}</text>` : ''}
+          </g>
+        `;
+      }).join('');
+
+      return `<div class="analytics-svg-wrap"><svg viewBox="0 0 ${width} ${height}" role="img">${gridLines.join('')}${bars}</svg></div>`;
+    }
+
+    function buildSvgStackedAutoPayChart(rows) {
+      if (!rows.length) {
+        return '<div class="analytics-empty-note">No server AutoPay data matches the active filters.</div>';
+      }
+      const maxTotal = Math.max(1, ...rows.map(r => r.total));
+      const rowH = 34;
+      const padTop = 8;
+      const padBottom = 10;
+      const labelW = 128;
+      const rightW = 112;
+      const width = 620;
+      const barAreaW = width - labelW - rightW;
+      const height = padTop + rows.length * rowH + padBottom;
+
+      const body = rows.map((r, idx) => {
+        const y = padTop + idx * rowH;
+        const wYes = (r.enrolledCount / maxTotal) * barAreaW;
+        const wNo = (r.notEnrolledCount / maxTotal) * barAreaW;
+        const label = r.server.length > 17 ? r.server.slice(0, 16) + '…' : r.server;
+        const tipYes = `${r.server} — AutoPay Enrolled\nCount: ${analyticsFmtNum(r.enrolledCount)} (${r.adoptionPct.toFixed(1)}%)\nClick to view enrolled lines`;
+        const tipNo = `${r.server} — Not Enrolled in AutoPay\nCount: ${analyticsFmtNum(r.notEnrolledCount)} (${(100 - r.adoptionPct).toFixed(1)}%)\nClick to view non-AutoPay lines`;
+        return `
+          <g>
+            <text x="${labelW - 8}" y="${y + 19}" text-anchor="end" font-size="11.5" font-weight="600" fill="#334155">${escapeHTML(label)}</text>
+            <rect x="${labelW}" y="${y + 6}" width="${barAreaW}" height="19" rx="5" fill="#f1f5f9"></rect>
+            ${wYes > 0 ? `<rect x="${labelW}" y="${y + 6}" width="${wYes.toFixed(1)}" height="19" rx="4" fill="#10b981" class="analytics-chart-clickable" data-tip="${escapeHTML(tipYes)}" data-drill="${escapeHTML(r.drillYesKey)}"></rect>` : ''}
+            ${wNo > 0 ? `<rect x="${(labelW + wYes).toFixed(1)}" y="${y + 6}" width="${wNo.toFixed(1)}" height="19" rx="4" fill="#cbd5e1" class="analytics-chart-clickable" data-tip="${escapeHTML(tipNo)}" data-drill="${escapeHTML(r.drillNoKey)}"></rect>` : ''}
+            <text x="${labelW + barAreaW + 8}" y="${y + 19}" text-anchor="start" font-size="11" font-weight="700" fill="#0f172a">${r.adoptionPct.toFixed(1)}% (${analyticsFmtNum(r.enrolledCount)}/${analyticsFmtNum(r.total)})</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <div class="analytics-series-legend">
+          <span><i class="analytics-swatch" style="background:#10b981"></i> AutoPay Enrolled</span>
+          <span><i class="analytics-swatch" style="background:#cbd5e1"></i> Not Enrolled</span>
+        </div>
+        <div class="analytics-svg-wrap"><svg viewBox="0 0 ${width} ${height}" role="img">${body}</svg></div>
+      `;
+    }
+
+    function buildSvgMultiSeriesGrowthChart(months) {
+      if (!months.length) {
+        return '<div class="analytics-empty-note">No monthly growth or expiration history recorded for the selected filters yet. Historical data will appear automatically as Activity Log and expiration records accumulate.</div>';
+      }
+      const maxVal = Math.max(1, ...months.flatMap(m => [m.newCount, m.renewalsCount, m.expiredCount]));
+      const width = 760;
+      const height = 250;
+      const padL = 44;
+      const padR = 20;
+      const padT = 20;
+      const padB = 42;
+      const chartW = width - padL - padR;
+      const chartH = height - padT - padB;
+      const step = chartW / months.length;
+      const subW = Math.min(16, Math.max(6, (step * 0.72) / 3));
+
+      const grid = [];
+      for (let g = 0; g <= 4; g++) {
+        const val = Math.round((maxVal * g) / 4);
+        const y = padT + chartH - (g / 4) * chartH;
+        grid.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3"></line>`);
+        grid.push(`<text x="${padL - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b">${analyticsFmtNum(val)}</text>`);
+      }
+
+      const groups = [];
+      const netPoints = [];
+      const maxAbsNet = Math.max(1, ...months.map(m => Math.abs(m.net)));
+
+      months.forEach((m, idx) => {
+        const cx = padL + idx * step + step / 2;
+        const hNew = m.newCount > 0 ? Math.max(3, (m.newCount / maxVal) * chartH) : 0;
+        const hRen = m.renewalsCount > 0 ? Math.max(3, (m.renewalsCount / maxVal) * chartH) : 0;
+        const hExp = m.expiredCount > 0 ? Math.max(3, (m.expiredCount / maxVal) * chartH) : 0;
+
+        const x0 = cx - subW * 1.5 - 2;
+        const x1 = cx - subW * 0.5;
+        const x2 = cx + subW * 0.5 + 2;
+
+        const tipNew = `${m.label} — New Lines\nCount: ${analyticsFmtNum(m.newCount)}\nNet Growth: ${m.net >= 0 ? '+' : ''}${m.net}\nClick to view lines`;
+        const tipRen = `${m.label} — Renewals / Extensions\nCount: ${analyticsFmtNum(m.renewalsCount)}\nClick to view lines`;
+        const tipExp = `${m.label} — Expired Lines\nCount: ${analyticsFmtNum(m.expiredCount)}\nClick to view lines`;
+
+        groups.push(`
+          <g>
+            ${hNew > 0 ? `<rect x="${x0.toFixed(1)}" y="${(padT + chartH - hNew).toFixed(1)}" width="${subW.toFixed(1)}" height="${hNew.toFixed(1)}" rx="3" fill="#2563eb" class="analytics-chart-clickable" data-tip="${escapeHTML(tipNew)}" data-drill="${escapeHTML(m.drillNewKey)}"></rect>` : ''}
+            ${hRen > 0 ? `<rect x="${x1.toFixed(1)}" y="${(padT + chartH - hRen).toFixed(1)}" width="${subW.toFixed(1)}" height="${hRen.toFixed(1)}" rx="3" fill="#10b981" class="analytics-chart-clickable" data-tip="${escapeHTML(tipRen)}" data-drill="${escapeHTML(m.drillRenKey)}"></rect>` : ''}
+            ${hExp > 0 ? `<rect x="${x2.toFixed(1)}" y="${(padT + chartH - hExp).toFixed(1)}" width="${subW.toFixed(1)}" height="${hExp.toFixed(1)}" rx="3" fill="#ef4444" class="analytics-chart-clickable" data-tip="${escapeHTML(tipExp)}" data-drill="${escapeHTML(m.drillExpKey)}"></rect>` : ''}
+            <text x="${cx.toFixed(1)}" y="${padT + chartH + 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">${escapeHTML(m.label.split(' ')[0])}</text>
+            <text x="${cx.toFixed(1)}" y="${padT + chartH + 29}" text-anchor="middle" font-size="9" fill="#94a3b8">${escapeHTML(m.label.split(' ')[1] || '')}</text>
+          </g>
+        `);
+
+        // Net growth overlay normalized around mid-chart
+        const ny = padT + chartH / 2 - (m.net / maxAbsNet) * (chartH * 0.36);
+        netPoints.push({ x: cx, y: ny, m });
+      });
+
+      const netPath = netPoints.length > 1
+        ? `<polyline fill="none" stroke="#8b5cf6" stroke-width="2.2" points="${netPoints.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}"></polyline>`
+        : '';
+      const netDots = netPoints.map(p => {
+        const tip = `${p.m.label} — Net Growth: ${p.m.net >= 0 ? '+' : ''}${p.m.net}\nNew: ${p.m.newCount} | Renewals: ${p.m.renewalsCount} | Expired: ${p.m.expiredCount}`;
+        return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#8b5cf6" stroke="#ffffff" stroke-width="1.5" data-tip="${escapeHTML(tip)}"></circle>`;
+      }).join('');
+
+      return `
+        <div class="analytics-series-legend">
+          <span><i class="analytics-swatch" style="background:#2563eb"></i> New Lines</span>
+          <span><i class="analytics-swatch" style="background:#10b981"></i> Renewals</span>
+          <span><i class="analytics-swatch" style="background:#ef4444"></i> Expired</span>
+          <span><i class="analytics-swatch" style="background:#8b5cf6"></i> Net Growth Trend</span>
+        </div>
+        <div class="analytics-svg-wrap"><svg viewBox="0 0 ${width} ${height}" role="img">${grid.join('')}${groups.join('')}${netPath}${netDots}</svg></div>
+      `;
+    }
+
+    function buildSvgRetentionTrendChart(months) {
+      const valid = months.filter(m => m.retentionPct != null);
+      if (!valid.length) {
+        return '<div class="analytics-empty-note">Not enough monthly renewal &amp; expiration records yet to plot a retention trend.</div>';
+      }
+      const width = 540;
+      const height = 210;
+      const padL = 44;
+      const padR = 18;
+      const padT = 18;
+      const padB = 38;
+      const chartW = width - padL - padR;
+      const chartH = height - padT - padB;
+      const step = valid.length > 1 ? chartW / (valid.length - 1) : 0;
+
+      const grid = [0, 25, 50, 75, 100].map(pct => {
+        const y = padT + chartH - (pct / 100) * chartH;
+        return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3"></line>
+          <text x="${padL - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b">${pct}%</text>`;
+      }).join('');
+
+      const pts = valid.map((m, idx) => {
+        const x = valid.length > 1 ? padL + idx * step : padL + chartW / 2;
+        const y = padT + chartH - (m.retentionPct / 100) * chartH;
+        return { x, y, m };
+      });
+
+      const linePath = pts.length > 1
+        ? `<polyline fill="none" stroke="#0ea5e9" stroke-width="2.6" points="${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}"></polyline>`
+        : '';
+      const areaPath = pts.length > 1
+        ? `<polygon fill="rgba(14,165,233,0.12)" points="${pts[0].x.toFixed(1)},${(padT + chartH).toFixed(1)} ${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')} ${pts[pts.length - 1].x.toFixed(1)},${(padT + chartH).toFixed(1)}"></polygon>`
+        : '';
+
+      const dots = pts.map(p => {
+        const tip = `${p.m.label}\nMonthly Retention / Renewal Rate: ${p.m.retentionPct.toFixed(1)}%\nRenewals: ${p.m.renewalsCount} | Expired: ${p.m.expiredCount}`;
+        return `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" data-tip="${escapeHTML(tip)}"></circle>
+          <text x="${p.x.toFixed(1)}" y="${padT + chartH + 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">${escapeHTML(p.m.label.split(' ')[0])}</text>
+        `;
+      }).join('');
+
+      return `<div class="analytics-svg-wrap"><svg viewBox="0 0 ${width} ${height}" role="img">${grid}${areaPath}${linePath}${dots}</svg></div>`;
+    }
+
+    function buildSvgGrowthByServerChart(monthLabels, series) {
+      if (!monthLabels.length || !series.length) {
+        return '<div class="analytics-empty-note">No historical Activity Log growth events by server in this date range yet.</div>';
+      }
+      const maxVal = Math.max(1, ...series.flatMap(s => s.points.map(p => p.total)));
+      const width = 540;
+      const height = 210;
+      const padL = 40;
+      const padR = 18;
+      const padT = 18;
+      const padB = 38;
+      const chartW = width - padL - padR;
+      const chartH = height - padT - padB;
+      const step = monthLabels.length > 1 ? chartW / (monthLabels.length - 1) : 0;
+
+      const grid = [];
+      for (let g = 0; g <= 4; g++) {
+        const val = Math.round((maxVal * g) / 4);
+        const y = padT + chartH - (g / 4) * chartH;
+        grid.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3"></line>`);
+        grid.push(`<text x="${padL - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b">${analyticsFmtNum(val)}</text>`);
+      }
+
+      const xLabels = monthLabels.map((lbl, idx) => {
+        const x = monthLabels.length > 1 ? padL + idx * step : padL + chartW / 2;
+        return `<text x="${x.toFixed(1)}" y="${padT + chartH + 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">${escapeHTML(lbl.split(' ')[0])}</text>`;
+      }).join('');
+
+      const linesSvg = series.map(s => {
+        const pts = s.points.map((p, idx) => ({
+          x: monthLabels.length > 1 ? padL + idx * step : padL + chartW / 2,
+          y: padT + chartH - (p.total / maxVal) * chartH,
+          p
+        }));
+        const poly = pts.length > 1
+          ? `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" points="${pts.map(pt => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ')}"></polyline>`
+          : '';
+        const circles = pts.map(pt => {
+          const tip = `${s.server} — ${pt.p.label}\nNew Lines: ${pt.p.created}\nRenewals: ${pt.p.renewed}\nTotal Activity: ${pt.p.total}`;
+          return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${s.color}" stroke="#ffffff" stroke-width="1.3" data-tip="${escapeHTML(tip)}"></circle>`;
+        }).join('');
+        return poly + circles;
+      }).join('');
+
+      const legend = series.map(s => `<span><i class="analytics-swatch" style="background:${s.color}"></i> ${escapeHTML(s.server)}</span>`).join('');
+      return `
+        <div class="analytics-series-legend">${legend}</div>
+        <div class="analytics-svg-wrap"><svg viewBox="0 0 ${width} ${height}" role="img">${grid.join('')}${xLabels}${linesSvg}</svg></div>
+      `;
+    }
+
+    function kpiCardHtml(label, value, sub, accent, drillKey, tip) {
+      const clickable = drillKey ? ' is-clickable' : '';
+      const drillAttr = drillKey ? ` data-drill="${escapeHTML(drillKey)}"` : '';
+      const tipAttr = tip ? ` data-tip="${escapeHTML(tip)}"` : '';
+      return `
+        <div class="analytics-kpi-card accent-${accent || 'blue'}${clickable}"${drillAttr}${tipAttr}>
+          <div class="analytics-kpi-label">${escapeHTML(label)}</div>
+          <div class="analytics-kpi-value">${escapeHTML(String(value))}</div>
+          ${sub ? `<div class="analytics-kpi-sub">${escapeHTML(sub)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    /* ---------- Main Dashboard Renderer ---------- */
+    function renderAnalyticsDashboard() {
+      if (!isAdminSession()) return;
+      const root = document.getElementById('adminAnalyticsBody');
+      if (!root) return;
+
+      analyticsState.drilldownItems = {};
+      const m = computeAnalyticsModel();
+      analyticsState.lastModel = m;
+
+      // Register drilldowns for Server Distribution
+      const serverSlices = m.serverDistribution.map((s, idx) => {
+        const dk = registerAnalyticsDrilldown(
+          `srv_${idx}`,
+          `Server: ${s.server}`,
+          `${s.pct.toFixed(1)}% of filtered lines`,
+          s.lines
+        );
+        return { ...s, drillKey: dk };
+      });
+      const serverBarItems = serverSlices.map(s => ({
+        label: s.server,
+        count: s.count,
+        color: s.color,
+        drillKey: s.drillKey,
+        valueText: `${analyticsFmtNum(s.count)} (${s.pct.toFixed(1)}%)`,
+        tip: `${s.server}\nExact Lines: ${analyticsFmtNum(s.count)}\nPercentage: ${s.pct.toFixed(1)}%\nClick to view lines`
+      }));
+
+      // Register drilldowns for Section 2 (Customer Line Statistics)
+      const dkTotal = registerAnalyticsDrilldown('stat_total', 'All Filtered Customer Lines', '', m.lines);
+      const dkActive = registerAnalyticsDrilldown('stat_active', 'Active Customer Lines', 'Expiration date is today or in the future', m.stats.active);
+      const dkExpired = registerAnalyticsDrilldown('stat_expired', 'Expired Customer Lines', 'Expiration date is before today', m.stats.expired);
+      const dkSuspended = registerAnalyticsDrilldown('stat_suspended', 'Suspended / Banned Lines', 'Detected from account status/notes', m.stats.suspended);
+      const dkTrial = registerAnalyticsDrilldown('stat_trial', 'Trial Accounts', 'Detected from trial / 24h / 48h markers', m.stats.trial);
+      const dkNoExp = registerAnalyticsDrilldown('stat_noexp', 'Lines Without Expiration Date', 'Expiration date column is blank', m.stats.noExpiration);
+      const dkApYes = registerAnalyticsDrilldown('stat_ap_yes', 'Lines Enrolled in AutoPay', `${m.stats.autoPayPct.toFixed(1)}% adoption`, m.stats.autoPayYes);
+      const dkApNo = registerAnalyticsDrilldown('stat_ap_no', 'Lines Not Enrolled in AutoPay', '', m.stats.autoPayNo);
+      const dkNew = registerAnalyticsDrilldown('stat_new', `New Lines Created (${m.dateBounds.label})`, `${analyticsFmtNum(m.stats.newLinesCreatedCount)} logged creations`, m.stats.newLinesCreatedLines);
+      const dkExt = registerAnalyticsDrilldown('stat_ext', `Lines Extended / Renewed (${m.dateBounds.label})`, `${analyticsFmtNum(m.stats.extendedCount)} logged extensions`, m.stats.extendedLines);
+
+      const statusBarItems = [
+        { label: 'Active', count: m.stats.active.length, color: '#10b981', drillKey: dkActive, valueText: `${analyticsFmtNum(m.stats.active.length)} (${analyticsFmtPct(m.stats.active.length, m.stats.total)})` },
+        { label: 'Expired', count: m.stats.expired.length, color: '#ef4444', drillKey: dkExpired, valueText: `${analyticsFmtNum(m.stats.expired.length)} (${analyticsFmtPct(m.stats.expired.length, m.stats.total)})` },
+        { label: 'Trial Accounts', count: m.stats.trial.length, color: '#f59e0b', drillKey: dkTrial, valueText: `${analyticsFmtNum(m.stats.trial.length)} (${analyticsFmtPct(m.stats.trial.length, m.stats.total)})` },
+        { label: 'Suspended / Banned', count: m.stats.suspended.length, color: '#8b5cf6', drillKey: dkSuspended, valueText: `${analyticsFmtNum(m.stats.suspended.length)} (${analyticsFmtPct(m.stats.suspended.length, m.stats.total)})` },
+        { label: 'No Expiration Set', count: m.stats.noExpiration.length, color: '#64748b', drillKey: dkNoExp, valueText: `${analyticsFmtNum(m.stats.noExpiration.length)} (${analyticsFmtPct(m.stats.noExpiration.length, m.stats.total)})` }
+      ];
+
+      // Register drilldowns for Section 3 (Expiration Analytics)
+      const dkExpToday = registerAnalyticsDrilldown('exp_today', 'Lines Expiring Today', m.todayYmd, m.expirations.today);
+      const dkExp7 = registerAnalyticsDrilldown('exp_7', 'Lines Expiring Within Next 7 Days', 'Including today', m.expirations.next7);
+      const dkExp15 = registerAnalyticsDrilldown('exp_15', 'Lines Expiring Within Next 15 Days', 'Including today', m.expirations.next15);
+      const dkExp30 = registerAnalyticsDrilldown('exp_30', 'Lines Expiring Within Next 30 Days', 'Including today', m.expirations.next30);
+      const dkExpThisM = registerAnalyticsDrilldown('exp_thism', `Expiring This Calendar Month (${m.expirations.thisMonthLabel})`, '', m.expirations.thisMonth);
+      const dkExpNextM = registerAnalyticsDrilldown('exp_nextm', `Expiring Next Calendar Month (${m.expirations.nextMonthLabel})`, '', m.expirations.nextMonth);
+
+      const forecastBars = m.expirations.forecast12.map((b, idx) => {
+        const dk = registerAnalyticsDrilldown(`exp_f_${idx}`, `Lines Expiring in ${b.label}`, '12-month expiration forecast', b.lines);
+        return {
+          label: b.label,
+          shortLabel: b.shortLabel,
+          subLabel: String(b.year),
+          count: b.lines.length,
+          color: idx === 0 ? '#ef4444' : (idx === 1 ? '#f59e0b' : '#2563eb'),
+          drillKey: dk,
+          tip: `${b.label}\nScheduled Expirations: ${analyticsFmtNum(b.lines.length)}\nClick to view customer lines`
+        };
+      });
+
+      // Register drilldowns for Section 4 (Renewals & Extensions)
+      const dkRenToday = registerAnalyticsDrilldown('ren_today', 'Lines Extended Today', '', m.renewals.todayLines);
+      const dkRenWeek = registerAnalyticsDrilldown('ren_week', 'Lines Extended This Week', '', m.renewals.weekLines);
+      const dkRenMonth = registerAnalyticsDrilldown('ren_month', 'Lines Extended This Month', '', m.renewals.monthLines);
+      const dkRenYear = registerAnalyticsDrilldown('ren_year', 'Lines Extended This Year', '', m.renewals.yearLines);
+      const dkRenUnique = registerAnalyticsDrilldown('ren_unique', `Unique Lines Renewed (${m.dateBounds.label})`, `${analyticsFmtNum(m.renewals.totalProcessed)} total extensions`, m.renewals.uniqueRenewedLines);
+      const dkRenBefore = registerAnalyticsDrilldown('ren_before', `Renewed Before Expiration (${m.dateBounds.label})`, '', m.renewals.renewedBeforeLines);
+      const dkRenAfter = registerAnalyticsDrilldown('ren_after', `Renewed After Expiration (${m.dateBounds.label})`, '', m.renewals.renewedAfterLines);
+      const dkRenExpNo = registerAnalyticsDrilldown('ren_expno', 'Expired Without Renewing', 'Currently expired customer lines', m.renewals.expiredWithoutRenewing);
+
+      const durationBars = m.renewals.byDuration.map((d, idx) => {
+        const dk = registerAnalyticsDrilldown(`ren_dur_${idx}`, `Extensions by Duration: ${d.label}`, `${analyticsFmtNum(d.count)} extensions`, d.lines);
+        return {
+          label: d.label,
+          count: d.count,
+          color: d.color,
+          drillKey: dk,
+          tip: `${d.label}\nExtensions Processed: ${analyticsFmtNum(d.count)}\nClick to view matching lines`
+        };
+      });
+
+      const empExtBars = m.renewals.byEmployee.map((e, idx) => {
+        const dk = registerAnalyticsDrilldown(`ren_emp_${idx}`, `Extensions by Employee: ${e.label}`, `${analyticsFmtNum(e.count)} extensions (${analyticsFmtNum(e.uniqueCount)} unique lines)`, e.lines);
+        return {
+          label: e.label,
+          count: e.count,
+          color: e.color,
+          drillKey: dk,
+          tip: `${e.label}\nExtensions Processed: ${analyticsFmtNum(e.count)}\nUnique Lines Extended: ${analyticsFmtNum(e.uniqueCount)}\nClick to view lines`
+        };
+      });
+
+      const srvExtBars = m.renewals.byServer.map((s, idx) => {
+        const dk = registerAnalyticsDrilldown(`ren_srv_${idx}`, `Extensions by Server: ${s.label}`, `${analyticsFmtNum(s.count)} extensions (${analyticsFmtNum(s.uniqueCount)} unique lines)`, s.lines);
+        return {
+          label: s.label,
+          count: s.count,
+          color: s.color,
+          drillKey: dk,
+          tip: `${s.label}\nExtensions Processed: ${analyticsFmtNum(s.count)}\nUnique Lines Extended: ${analyticsFmtNum(s.uniqueCount)}\nClick to view lines`
+        };
+      });
+
+      // Register drilldowns for Section 5 (AutoPay Analytics)
+      const dkApNew = registerAnalyticsDrilldown('ap_new', `New AutoPay Enrollments (${m.dateBounds.label})`, `${analyticsFmtNum(m.autoPay.newEnrollmentsCount)} logged enrollments`, m.autoPay.newEnrollmentLines);
+      const dkApCancel = registerAnalyticsDrilldown('ap_cancel', `AutoPay Cancellations (${m.dateBounds.label})`, `${analyticsFmtNum(m.autoPay.cancellationsCount)} logged cancellations`, m.autoPay.cancellationLines);
+      const autoPayServerRows = m.autoPay.byServer.map((row, idx) => ({
+        ...row,
+        drillYesKey: registerAnalyticsDrilldown(`ap_s_y_${idx}`, `${row.server} — AutoPay Enrolled`, `${row.adoptionPct.toFixed(1)}% of ${row.server}`, row.enrolledLines),
+        drillNoKey: registerAnalyticsDrilldown(`ap_s_n_${idx}`, `${row.server} — Not Enrolled in AutoPay`, '', row.notEnrolledLines)
+      }));
+
+      // Register drilldowns for Section 6 (Customer Growth)
+      const growthMonths = m.growth.byMonth.map((g, idx) => ({
+        ...g,
+        drillNewKey: registerAnalyticsDrilldown(`gr_new_${idx}`, `New Customer Lines — ${g.label}`, `${g.newCount} created`, g.newLines),
+        drillRenKey: registerAnalyticsDrilldown(`gr_ren_${idx}`, `Renewals — ${g.label}`, `${g.renewalsCount} extensions`, g.renewedLines),
+        drillExpKey: registerAnalyticsDrilldown(`gr_exp_${idx}`, `Expired Lines — ${g.label}`, `${g.expiredCount} expired`, g.expiredLines)
+      }));
+
+      // Register drilldowns for Section 7 (Employee Performance)
+      const empPerfRows = m.employeePerformance.map((emp, idx) => ({
+        ...emp,
+        drillKey: registerAnalyticsDrilldown(`emp_p_${idx}`, `Employee Activity Lines: ${emp.employee}`, `${emp.createdCount} created · ${emp.extensionsProcessed} extensions · ${emp.accountsUpdated} updates`, emp.lines)
+      }));
+      const empPerfBarItems = empPerfRows.filter(e => e.totalActions > 0).map(e => ({
+        label: e.employee,
+        count: e.totalActions,
+        color: e.color,
+        drillKey: e.drillKey,
+        valueText: `${analyticsFmtNum(e.totalActions)} actions`,
+        tip: `${e.employee}\nNew Lines: ${e.createdCount}\nUnique Lines Extended: ${e.uniqueLinesExtended}\nTotal Extensions: ${e.extensionsProcessed}\nAccounts Updated: ${e.accountsUpdated}\nAutoPay Enrollments: ${e.autoPayEnrollments}`
+      }));
+
+      const syncLabel = analyticsState.lastSyncedAt
+        ? `Updated ${analyticsState.lastSyncedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`
+        : 'Live local view';
+
+      root.innerHTML = `
+        <div class="analytics-meta-bar">
+          <div>
+            <span class="analytics-badge-pill is-live">● ${escapeHTML(syncLabel)}</span>
+            <span class="analytics-badge-pill">Database: ${analyticsFmtNum(m.lines.length)} / ${analyticsFmtNum(m.totalDatabaseLines)} lines</span>
+            <span class="analytics-badge-pill">Activity Log: ${analyticsFmtNum(m.activityInRangeCount)} / ${analyticsFmtNum(m.totalActivityEntries)} events (${escapeHTML(m.dateBounds.label)})</span>
+          </div>
+          <span>Click any metric card or chart segment to inspect the matching customer lines.</span>
+        </div>
+
+        <!-- 1. Server Distribution -->
+        <div class="analytics-section">
+          <div class="analytics-section-head">
+            <h4>1. Server Distribution</h4>
+            <span class="analytics-section-hint">Exact counts &amp; percentages calculated directly from the database · new servers appear automatically</span>
+          </div>
+          <div class="analytics-charts-two">
+            <div class="analytics-chart-card">
+              <div class="analytics-chart-title">Server Share (%) <span>${serverSlices.length} server${serverSlices.length === 1 ? '' : 's'}</span></div>
+              ${buildSvgDonutChart(serverSlices, m.stats.total)}
+            </div>
+            <div class="analytics-chart-card">
+              <div class="analytics-chart-title">Exact Customer Lines per Server <span>Total: ${analyticsFmtNum(m.stats.total)}</span></div>
+              ${buildSvgHorizontalBarChart(serverBarItems, 'No servers found for the current filters.')}
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Customer Line Statistics -->
+        <div class="analytics-section">
+          <div class="analytics-section-head">
+            <h4>2. Customer Line Statistics</h4>
+            <span class="analytics-section-hint">Click any card or bar to view the matching customer lines</span>
+          </div>
+          <div class="analytics-kpi-grid">
+            ${kpiCardHtml('Total Customer Lines', analyticsFmtNum(m.stats.total), '100% of filtered lines', 'blue', dkTotal, 'Click to view all filtered customer lines')}
+            ${kpiCardHtml('Total Active Lines', analyticsFmtNum(m.stats.active.length), analyticsFmtPct(m.stats.active.length, m.stats.total) + ' of total', 'emerald', dkActive, 'Lines with expiration today or later')}
+            ${kpiCardHtml('Total Expired Lines', analyticsFmtNum(m.stats.expired.length), analyticsFmtPct(m.stats.expired.length, m.stats.total) + ' of total', 'rose', dkExpired, 'Lines whose expiration date has passed')}
+            ${kpiCardHtml('Suspended / Banned Lines', analyticsFmtNum(m.stats.suspended.length), analyticsFmtPct(m.stats.suspended.length, m.stats.total) + ' of total', 'violet', dkSuspended, 'Detected from Suspended/Banned markers in notes or server')}
+            ${kpiCardHtml('Total Trial Accounts', analyticsFmtNum(m.stats.trial.length), analyticsFmtPct(m.stats.trial.length, m.stats.total) + ' of total', 'amber', dkTrial, 'Detected from Trial / 24h / 48h markers')}
+            ${kpiCardHtml('Enrolled in AutoPay', analyticsFmtNum(m.stats.autoPayYes.length), 'AutoPay = Yes', 'emerald', dkApYes, 'Click to view AutoPay-enrolled lines')}
+            ${kpiCardHtml('Not Enrolled in AutoPay', analyticsFmtNum(m.stats.autoPayNo.length), 'AutoPay = No / Blank', 'slate', dkApNo, 'Click to view lines not enrolled in AutoPay')}
+            ${kpiCardHtml('AutoPay Adoption', m.stats.autoPayPct.toFixed(1) + '%', `${analyticsFmtNum(m.stats.autoPayYes.length)} of ${analyticsFmtNum(m.stats.total)} lines`, 'cyan', dkApYes, 'Percentage of filtered customers enrolled in AutoPay')}
+            ${kpiCardHtml('New Lines Created', analyticsFmtNum(m.stats.newLinesCreatedCount), `Activity Log (${m.dateBounds.label})`, 'blue', dkNew, 'Counted strictly from Activity Log creation entries')}
+            ${kpiCardHtml('Lines Extended / Renewed', analyticsFmtNum(m.stats.extendedCount), `Activity Log (${m.dateBounds.label})`, 'emerald', dkExt, 'Counted strictly from Activity Log extension/renewal entries')}
+          </div>
+          <div class="analytics-chart-card">
+            <div class="analytics-chart-title">Account Status Breakdown <span>${analyticsFmtNum(m.stats.noExpiration.length)} lines have no expiration date set</span></div>
+            ${buildSvgHorizontalBarChart(statusBarItems, 'No customer lines match the active filters.')}
+          </div>
+        </div>
+
+        <!-- 3. Expiration Analytics -->
+        <div class="analytics-section">
+          <div class="analytics-section-head">
+            <h4>3. Expiration Analytics</h4>
+            <span class="analytics-section-hint">Upcoming scheduled expirations · click any window or month bar to inspect lines</span>
+          </div>
+          <div class="analytics-kpi-grid compact">
+            ${kpiCardHtml('Expiring Today', analyticsFmtNum(m.expirations.today.length), m.todayYmd, 'rose', dkExpToday, 'Click to view lines expiring today')}
+            ${kpiCardHtml('Within Next 7 Days', analyticsFmtNum(m.expirations.next7.length), 'Today through +7 days', 'amber', dkExp7, 'Click to view lines expiring within 7 days')}
+            ${kpiCardHtml('Within Next 15 Days', analyticsFmtNum(m.expirations.next15.length), 'Today through +15 days', 'amber', dkExp15, 'Click to view lines expiring within 15 days')}
+            ${kpiCardHtml('Within Next 30 Days', analyticsFmtNum(m.expirations.next30.length), 'Today through +30 days', 'blue', dkExp30, 'Click to view lines expiring within 30 days')}
+            ${kpiCardHtml('This Calendar Month', analyticsFmtNum(m.expirations.thisMonth.length), m.expirations.thisMonthLabel, 'cyan', dkExpThisM, 'Click to view lines expiring this calendar month')}
+            ${kpiCardHtml('Next Calendar Month', analyticsFmtNum(m.expirations.nextMonth.length), m.expirations.nextMonthLabel, 'violet', dkExpNextM, 'Click to view lines expiring next calendar month')}
+          </div>
+          <div class="analytics-chart-card">
+            <div class="analytics-chart-title">12-Month Expiration Forecast <span>Click any month bar to view scheduled customer lines</span></div>
+            ${buildSvgVerticalBarChart(forecastBars, { height: 235 })}
+          </div>
+        </div>
+
+        <!-- 4. Renewal and Extension Analytics -->
+        <div class="analytics-section">
+          <div class="analytics-section-head">
+            <h4>4. Renewal &amp; Extension Analytics</h4>
+            <span class="analytics-section-hint">Calculated from actual Activity Log records &amp; current subscription states</span>
+          </div>
+          <div class="analytics-kpi-grid compact">
+            ${kpiCardHtml('Extended Today', analyticsFmtNum(m.renewals.todayCount), m.todayYmd, 'blue', dkRenToday, 'Extensions logged today')}
+            ${kpiCardHtml('Extended This Week', analyticsFmtNum(m.renewals.weekCount), 'Current week', 'blue', dkRenWeek, 'Extensions logged this week')}
+            ${kpiCardHtml('Extended This Month', analyticsFmtNum(m.renewals.monthCount), m.expirations.thisMonthLabel, 'cyan', dkRenMonth, 'Extensions logged this month')}
+            ${kpiCardHtml('Extended This Year', analyticsFmtNum(m.renewals.yearCount), String(todayYmdParts().year), 'violet', dkRenYear, 'Extensions logged this year')}
+            ${kpiCardHtml('Total Extensions', analyticsFmtNum(m.renewals.totalProcessed), m.dateBounds.label, 'emerald', dkRenUnique, 'Total extension actions processed in selected range')}
+            ${kpiCardHtml('Unique Lines Renewed', analyticsFmtNum(m.renewals.uniqueRenewedCount), m.dateBounds.label, 'emerald', dkRenUnique, 'Distinct customer lines renewed in selected range')}
+            ${kpiCardHtml('Renewed Before Exp.', analyticsFmtNum(m.renewals.renewedBeforeCount), 'Active-line extensions', 'emerald', dkRenBefore, 'Customers who renewed before their expiration date')}
+            ${kpiCardHtml('Renewed After Exp.', analyticsFmtNum(m.renewals.renewedAfterCount), 'Reactivated from expired', 'amber', dkRenAfter, 'Customers who renewed after expiring')}
+            ${kpiCardHtml('Expired w/o Renewing', analyticsFmtNum(m.renewals.expiredWithoutRenewing.length), 'Currently expired lines', 'rose', dkRenExpNo, 'Lines currently expired without a subsequent renewal')}
+            ${kpiCardHtml('Retention / Renewal Rate',
+              m.renewals.retentionRatePct != null ? m.renewals.retentionRatePct.toFixed(1) + '%' : '—',
+              m.renewals.renewalRatePct != null ? `Renewal rate: ${m.renewals.renewalRatePct.toFixed(1)}%` : 'No renewal base yet',
+              'cyan', '',
+              'Active retention = Active / (Active + Expired). Renewal rate = Unique Renewed / (Unique Renewed + Currently Expired).')}
+          </div>
+          <div class="analytics-charts-three">
+            <div class="analytics-chart-card">
+              <div class="analytics-chart-title">Extensions by Duration <span>${analyticsFmtNum(m.renewals.totalProcessed)} total</span></div>
+              ${buildSvgHorizontalBarChart(durationBars, 'No extension events logged in this range.')}
+            </div>
+            <div class="analytics-chart-card">
+              <div class="analytics-chart-title">Extensions by Employee <span>${empExtBars.length} active</span></div>
+              ${buildSvgHorizontalBarChart(empExtBars, 'No employee extension events in this range.')}
+            </div>
+            <div class="analytics-chart-card">
+              <div class="analytics-chart-title">Extensions by Server <span>${srvExtBars.length} servers</span></div>
+              ${buildSvgHorizontalBarChart(srvExtBars, 'No server extension events in this range.')}
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. AutoPay Analytics -->
+        <div class="analytics-section">
+          <div class="analytics-section-head">
+            <h4>5. AutoPay Analytics</h4>
+            <span class="analytics-section-hint">Enrollment status, adoption rate, Activity Log changes &amp; distribution by server</span>
+          </div>
+          <div class="analytics-kpi-grid compact">
+            ${kpiCardHtml('AutoPay Enrolled', analyticsFmtNum(m.autoPay.enrolled.length), 'Active AutoPay = Yes', 'emerald', dkApYes, 'Click to view AutoPay-enrolled lines')}
+            ${kpiCardHtml('Not Enrolled', analyticsFmtNum(m.autoPay.notEnrolled.length), 'AutoPay = No / Blank', 'slate', dkApNo, 'Click to view lines without AutoPay')}
+            ${kpiCardHtml('Adoption Percentage', m.autoPay.adoptionPct.toFixed(1) + '%', `${analyticsFmtNum(m.autoPay.enrolled.length)} / ${analyticsFmtNum(m.stats.total)} lines`, 'cyan', dkApYes, 'AutoPay adoption across filtered lines')}
+            ${kpiCardHtml('New Enrollments', analyticsFmtNum(m.autoPay.newEnrollmentsCount), `Activity Log (${m.dateBounds.label})`, 'blue', dkApNew, 'Counted from AutoPay set/changed to Yes in Activity Log')}
+            ${kpiCardHtml('AutoPay Cancellations', analyticsFmtNum(m.autoPay.cancellationsCount), `Activity Log (${m.dateBounds.label})`, 'rose', dkApCancel, 'Counted from AutoPay changed from Yes to No / Removed in Activity Log')}
+          </div>
+          <div class="analytics-chart-card">
+            <div class="analytics-chart-title">AutoPay Distribution by Server <span>Click green or gray bars to inspect lines</span></div>
+            ${buildSvgStackedAutoPayChart(autoPayServerRows)}
+          </div>
+        </div>
+
+        <!-- 6. Customer Growth Analytics -->
+        <div class="analytics-section">
+          <div class="analytics-section-head">
+            <h4>6. Customer Growth Analytics</h4>
+            <span class="analytics-section-hint">Derived strictly from actual Activity Log &amp; historical expiration dates (no fabricated history)</span>
+          </div>
+          <div class="analytics-chart-card" style="margin-bottom:14px;">
+            <div class="analytics-chart-title">Monthly New Lines, Renewals, Expirations &amp; Net Growth <span>${growthMonths.length} month${growthMonths.length === 1 ? '' : 's'} with recorded data</span></div>
+            ${buildSvgMultiSeriesGrowthChart(growthMonths)}
+          </div>
+          <div class="analytics-charts-two">
+            <div class="analytics-chart-card">
+              <div class="analytics-chart-title">Customer Retention Trend (%) <span>Renewals vs Expirations by month</span></div>
+              ${buildSvgRetentionTrendChart(growthMonths)}
+            </div>
+            <div class="analytics-chart-card">
+              <div class="analytics-chart-title">Historical Customer Growth by Server <span>New lines + renewals by month</span></div>
+              ${buildSvgGrowthByServerChart(m.growth.byServerMonths, m.growth.byServerSeries)}
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Employee Performance Analytics -->
+        <div class="analytics-section">
+          <div class="analytics-section-head">
+            <h4>7. Employee Performance Analytics</h4>
+            <span class="analytics-section-hint">Activity Log metrics for ${escapeHTML(m.dateBounds.label)} · click any employee row or bar to inspect lines</span>
+          </div>
+          <div class="analytics-charts-two" style="align-items:start;">
+            <div class="analytics-table-wrap">
+              <table class="analytics-table">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>New Lines</th>
+                    <th>Lines Extended</th>
+                    <th>Total Extensions</th>
+                    <th>Accounts Updated</th>
+                    <th>AutoPay Enrolled</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${empPerfRows.length ? empPerfRows.map(e => `
+                    <tr class="is-clickable" data-drill="${escapeHTML(e.drillKey)}" data-tip="${escapeHTML(`Click to view customer lines managed by ${e.employee}`)}">
+                      <td><strong>${escapeHTML(e.employee)}</strong></td>
+                      <td>${analyticsFmtNum(e.createdCount)}</td>
+                      <td>${analyticsFmtNum(e.uniqueLinesExtended)}</td>
+                      <td>${analyticsFmtNum(e.extensionsProcessed)}</td>
+                      <td>${analyticsFmtNum(e.accountsUpdated)}</td>
+                      <td>${analyticsFmtNum(e.autoPayEnrollments)}</td>
+                    </tr>
+                  `).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--app-muted);padding:16px;">No employee activity recorded in this range.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+            <div class="analytics-chart-card">
+              <div class="analytics-chart-title">Total Account Actions by Employee <span>Created + Extensions + Updates</span></div>
+              ${buildSvgHorizontalBarChart(empPerfBarItems, 'No employee activity logged for the active filters.')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      bindAnalyticsInteractiveElements(root);
+    }
+
+    /* ---------- Backend Sync & Auto-Refresh ---------- */
+    async function refreshAnalyticsDashboard(forceServerFetch) {
+      if (!isAdminSession()) return;
+      const btn = document.getElementById('analyticsRefreshBtn');
+      if (btn) btn.disabled = true;
+
+      // Render immediately with current in-memory data so UI feels instant
+      if (!analyticsState.rawUsers.length) {
+        analyticsState.rawUsers = localUserView();
+      }
+      renderAnalyticsDashboard();
+
+      if (usersMode === 'server' && sessionToken && (forceServerFetch || !analyticsState.loadedFromServer)) {
+        analyticsState.loading = true;
+        setAnalyticsBanner('Syncing complete database & Activity Log from server...', '');
+        try {
+          const res = await fetch(scriptURL, {
+            method: 'POST',
+            body: new URLSearchParams({
+              action: 'analyticsdata',
+              password: sessionPassword || APP_GATE_PASSWORD,
+              token: sessionToken
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            analyticsState.loadedFromServer = true;
+            analyticsState.lastSyncedAt = new Date();
+            analyticsState.rawActivity = Array.isArray(data.activityLog) ? data.activityLog : [];
+            analyticsState.rawUsers = Array.isArray(data.users) ? data.users : localUserView();
+            analyticsState.serverDataRows = Array.isArray(data.dataRows) ? data.dataRows : null;
+            setAnalyticsBanner('', '');
+            renderAnalyticsDashboard();
+          } else {
+            // Fallback to listactivity + listusers if Apps Script has not been redeployed with analyticsdata yet
+            await fallbackSyncAnalyticsFromLegacyEndpoints();
+          }
+        } catch (err) {
+          await fallbackSyncAnalyticsFromLegacyEndpoints();
+        } finally {
+          analyticsState.loading = false;
+          if (btn) btn.disabled = false;
+        }
+        return;
+      }
+
+      analyticsState.rawActivity = getLocalActivity();
+      analyticsState.rawUsers = localUserView();
+      analyticsState.lastSyncedAt = new Date();
+      setAnalyticsBanner('', '');
+      renderAnalyticsDashboard();
+      if (btn) btn.disabled = false;
+    }
+
+    async function fallbackSyncAnalyticsFromLegacyEndpoints() {
+      try {
+        const [actRes, usrRes] = await Promise.all([
+          fetch(scriptURL, {
+            method: 'POST',
+            body: new URLSearchParams({
+              action: 'listactivity',
+              password: sessionPassword || APP_GATE_PASSWORD,
+              token: sessionToken
+            })
+          }).then(r => r.json()).catch(() => null),
+          fetch(scriptURL, {
+            method: 'POST',
+            body: new URLSearchParams({
+              action: 'listusers',
+              password: sessionPassword || APP_GATE_PASSWORD,
+              token: sessionToken
+            })
+          }).then(r => r.json()).catch(() => null)
+        ]);
+        if (actRes && actRes.ok && Array.isArray(actRes.entries)) {
+          analyticsState.rawActivity = actRes.entries;
+          analyticsState.loadedFromServer = true;
+          analyticsState.lastSyncedAt = new Date();
+        }
+        if (usrRes && usrRes.ok && Array.isArray(usrRes.users)) {
+          analyticsState.rawUsers = usrRes.users;
+        }
+        setAnalyticsBanner('Using live sheet data & recent Activity Log. Redeploy apps-script/Code.gs for complete full-history server analytics.', 'warn');
+        renderAnalyticsDashboard();
+      } catch (e) {
+        setAnalyticsBanner('Showing live sheet data with local activity cache.', 'warn');
+      }
+    }
+
+    function notifyAnalyticsDataChanged(activityChanged) {
+      if (!isAdminSession()) return;
+      if (activityChanged) {
+        analyticsState.loadedFromServer = false;
+      }
+      if (!document.body.classList.contains('settings-open')) return;
+      if (analyticsState.refreshTimer) clearTimeout(analyticsState.refreshTimer);
+      analyticsState.refreshTimer = setTimeout(() => {
+        analyticsState.refreshTimer = null;
+        refreshAnalyticsDashboard(Boolean(activityChanged));
+      }, 220);
+    }
+
+    /* ---------- Analytics Report Export (PDF, Excel .xlsx, CSV) ---------- */
+    function buildAnalyticsReportTables(m) {
+      const f = m.filters;
+      const summaryRows = [
+        ['Generated At', m.generatedAt.toLocaleString()],
+        ['Generated By', sessionUser || 'Admin'],
+        ['Date Range Filter', m.dateBounds.label],
+        ['Server Filter', f.server === 'all' ? 'All Servers' : f.server],
+        ['Employee Filter', f.employee === 'all' ? 'All Employees' : f.employee],
+        ['Account Status Filter', f.status],
+        ['AutoPay Filter', f.autoPay],
+        ['Total Customer Lines', m.stats.total],
+        ['Total Active Lines', m.stats.active.length],
+        ['Total Expired Lines', m.stats.expired.length],
+        ['Total Suspended / Banned Lines', m.stats.suspended.length],
+        ['Total Trial Accounts', m.stats.trial.length],
+        ['Lines Without Expiration Date', m.stats.noExpiration.length],
+        ['AutoPay Enrolled Lines', m.stats.autoPayYes.length],
+        ['AutoPay Not Enrolled Lines', m.stats.autoPayNo.length],
+        ['AutoPay Adoption %', m.stats.autoPayPct.toFixed(1) + '%'],
+        ['New Lines Created (Activity Log)', m.stats.newLinesCreatedCount],
+        ['Extensions / Renewals Processed', m.renewals.totalProcessed],
+        ['Unique Lines Renewed', m.renewals.uniqueRenewedCount],
+        ['Renewed Before Expiration', m.renewals.renewedBeforeCount],
+        ['Renewed After Expiration', m.renewals.renewedAfterCount],
+        ['Expired Without Renewing', m.renewals.expiredWithoutRenewing.length],
+        ['Active Retention Rate', m.renewals.retentionRatePct != null ? m.renewals.retentionRatePct.toFixed(1) + '%' : 'N/A'],
+        ['Renewal Rate', m.renewals.renewalRatePct != null ? m.renewals.renewalRatePct.toFixed(1) + '%' : 'N/A'],
+        ['New AutoPay Enrollments', m.autoPay.newEnrollmentsCount],
+        ['AutoPay Cancellations', m.autoPay.cancellationsCount]
+      ];
+
+      const serverRows = m.serverDistribution.map(s => {
+        const ap = m.autoPay.byServer.find(a => a.server === s.server);
+        return [
+          s.server,
+          s.count,
+          s.pct.toFixed(1) + '%',
+          ap ? ap.enrolledCount : 0,
+          ap ? ap.notEnrolledCount : 0,
+          ap ? ap.adoptionPct.toFixed(1) + '%' : '0.0%'
+        ];
+      });
+
+      const expirationWindowRows = [
+        ['Expiring Today', m.expirations.today.length],
+        ['Within Next 7 Days', m.expirations.next7.length],
+        ['Within Next 15 Days', m.expirations.next15.length],
+        ['Within Next 30 Days', m.expirations.next30.length],
+        ['This Calendar Month (' + m.expirations.thisMonthLabel + ')', m.expirations.thisMonth.length],
+        ['Next Calendar Month (' + m.expirations.nextMonthLabel + ')', m.expirations.nextMonth.length],
+        ...m.expirations.forecast12.map(b => ['Forecast: ' + b.label, b.lines.length])
+      ];
+
+      const renewalRows = [
+        ['Extended Today', m.renewals.todayCount],
+        ['Extended This Week', m.renewals.weekCount],
+        ['Extended This Month', m.renewals.monthCount],
+        ['Extended This Year', m.renewals.yearCount],
+        ...m.renewals.byDuration.map(d => ['Duration: ' + d.label, d.count])
+      ];
+
+      const growthRows = m.growth.byMonth.map(g => [
+        g.label,
+        g.newCount,
+        g.renewalsCount,
+        g.expiredCount,
+        (g.net >= 0 ? '+' : '') + g.net,
+        g.retentionPct != null ? g.retentionPct.toFixed(1) + '%' : 'N/A'
+      ]);
+
+      const employeeRows = m.employeePerformance.map(e => [
+        e.employee,
+        e.createdCount,
+        e.uniqueLinesExtended,
+        e.extensionsProcessed,
+        e.accountsUpdated,
+        e.autoPayEnrollments
+      ]);
+
+      return [
+        { name: 'Summary KPIs', headers: ['Metric', 'Value'], rows: summaryRows },
+        { name: 'Server & AutoPay', headers: ['Server', 'Total Lines', 'Share %', 'AutoPay Enrolled', 'Not Enrolled', 'AutoPay %'], rows: serverRows },
+        { name: 'Expiration Forecast', headers: ['Window / Month', 'Scheduled Expirations'], rows: expirationWindowRows },
+        { name: 'Renewals & Durations', headers: ['Category', 'Count'], rows: renewalRows },
+        { name: 'Monthly Growth', headers: ['Month', 'New Lines', 'Renewals', 'Expired', 'Net Growth', 'Retention %'], rows: growthRows },
+        { name: 'Employee Performance', headers: ['Employee', 'New Lines', 'Unique Lines Extended', 'Total Extensions', 'Accounts Updated', 'AutoPay Enrollments'], rows: employeeRows }
+      ];
+    }
+
+    function buildAnalyticsCsvBlob(tables) {
+      const lines = [];
+      tables.forEach((tbl, idx) => {
+        if (idx > 0) lines.push('');
+        lines.push(csvEscapeCell('=== ' + tbl.name + ' ==='));
+        lines.push(tbl.headers.map(csvEscapeCell).join(','));
+        if (!tbl.rows.length) {
+          lines.push(csvEscapeCell('No records in this section'));
+        } else {
+          tbl.rows.forEach(r => lines.push(r.map(csvEscapeCell).join(',')));
+        }
+      });
+      return new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    }
+
+    function buildAnalyticsXlsxBlob(tables) {
+      const usedNames = new Set();
+      const sheets = tables.map((tbl, i) => ({
+        id: i + 1,
+        name: sanitizeExcelSheetName(tbl.name, usedNames),
+        xml: buildWorksheetXml(tbl.headers, tbl.rows)
+      }));
+
+      const contentTypes = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+        '<Default Extension="xml" ContentType="application/xml"/>',
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+        ...sheets.map(s => `<Override PartName="/xl/worksheets/sheet${s.id}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`),
+        '</Types>'
+      ].join('');
+
+      const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+      const workbookXml = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>',
+        ...sheets.map(s => `<sheet name="${xmlEscape(s.name)}" sheetId="${s.id}" r:id="rId${s.id}"/>`),
+        '</sheets></workbook>'
+      ].join('');
+      const workbookRels = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+        ...sheets.map(s => `<Relationship Id="rId${s.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${s.id}.xml"/>`),
+        `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`,
+        '</Relationships>'
+      ].join('');
+      const stylesXml = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+        '<fonts count="2"><font><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>',
+        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E3A8A"/><bgColor indexed="64"/></patternFill></fill></fills>',
+        '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFE2E8F0"/></left><right style="thin"><color rgb="FFE2E8F0"/></right><top style="thin"><color rgb="FFE2E8F0"/></top><bottom style="thin"><color rgb="FFE2E8F0"/></bottom><diagonal/></border></borders>',
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
+        '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>',
+        '</styleSheet>'
+      ].join('');
+
+      const files = [
+        { name: '[Content_Types].xml', data: contentTypes },
+        { name: '_rels/.rels', data: rootRels },
+        { name: 'xl/workbook.xml', data: workbookXml },
+        { name: 'xl/_rels/workbook.xml.rels', data: workbookRels },
+        { name: 'xl/styles.xml', data: stylesXml },
+        ...sheets.map(s => ({ name: `xl/worksheets/sheet${s.id}.xml`, data: s.xml }))
+      ];
+      return buildZipBlob(files, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    function buildAnalyticsPdfBlob(m, tables) {
+      const PAGE_W = 792;
+      const PAGE_H = 612;
+      const MARGIN = 32;
+      const CONTENT_W = PAGE_W - MARGIN * 2;
+      const FOOTER_Y = 26;
+      const TOP_Y = PAGE_H - MARGIN;
+
+      const pages = [];
+      let cmds = [];
+      let curY = TOP_Y;
+
+      function startPage() {
+        if (cmds.length) pages.push(cmds);
+        cmds = [];
+        curY = TOP_Y;
+      }
+      function drawRect(x, yTop, w, h, fillRgb, strokeRgb) {
+        const yBottom = yTop - h;
+        if (fillRgb) cmds.push(`${fillRgb} rg ${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+        if (strokeRgb) cmds.push(`${strokeRgb} RG 0.4 w ${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+      }
+      function drawText(x, yBaseline, text, fontKey, size, rgb) {
+        const enc = pdfWinAnsiEncode(text);
+        if (!enc) return;
+        cmds.push(`BT /${fontKey} ${size} Tf ${rgb} rg 1 0 0 1 ${x.toFixed(2)} ${yBaseline.toFixed(2)} Tm (${enc}) Tj ET`);
+      }
+
+      drawRect(MARGIN, curY, CONTENT_W, 44, '0.118 0.227 0.541', null);
+      drawText(MARGIN + 14, curY - 19, 'WebViewOnline - Analytics & Statistics Report', 'F2', 14, '1 1 1');
+      drawText(
+        MARGIN + 14,
+        curY - 34,
+        `Generated by ${sessionUser || 'Admin'} on ${m.generatedAt.toLocaleString()} | Range: ${m.dateBounds.label} | Lines: ${m.stats.total}`,
+        'F1',
+        8.5,
+        '0.88 0.92 1'
+      );
+      curY -= 56;
+
+      tables.forEach(tbl => {
+        const fontSize = 8.0;
+        const lineHeight = fontSize + 2.4;
+        const padX = 4;
+        const padY = 3.5;
+        const colWidths = computePdfColWidths(tbl.headers, tbl.rows, CONTENT_W);
+        const charWidthFactor = fontSize * 0.54;
+
+        function drawSectionHeader(continued) {
+          if (curY - 46 < FOOTER_Y) startPage();
+          drawText(MARGIN, curY - 11, tbl.name + (continued ? ' (continued)' : ''), 'F2', 10.5, '0.059 0.090 0.165');
+          curY -= 17;
+          const headLines = tbl.headers.map((h, c) => pdfWrapText(h, (colWidths[c] - padX * 2) / charWidthFactor));
+          const headH = Math.max(1, ...headLines.map(a => a.length)) * lineHeight + padY * 2;
+          drawRect(MARGIN, curY, CONTENT_W, headH, '0.118 0.227 0.541', '0.118 0.227 0.541');
+          let x = MARGIN;
+          for (let c = 0; c < tbl.headers.length; c++) {
+            headLines[c].forEach((ln, li) => drawText(x + padX, curY - padY - fontSize - li * lineHeight + 1, ln, 'F2', fontSize, '1 1 1'));
+            x += colWidths[c];
+          }
+          curY -= headH;
+        }
+
+        drawSectionHeader(false);
+        if (!tbl.rows.length) {
+          drawRect(MARGIN, curY, CONTENT_W, 18, '0.973 0.980 0.988', '0.886 0.910 0.941');
+          drawText(MARGIN + 6, curY - 12, 'No records in this section.', 'F1', fontSize, '0.392 0.455 0.545');
+          curY -= 26;
+          return;
+        }
+        tbl.rows.forEach((rowArr, rIdx) => {
+          const wrapped = tbl.headers.map((_, c) => pdfWrapText(rowArr[c] != null ? String(rowArr[c]) : '', (colWidths[c] - padX * 2) / charWidthFactor));
+          const rowH = Math.max(1, ...wrapped.map(a => a.length)) * lineHeight + padY * 2;
+          if (curY - rowH < FOOTER_Y + 8) {
+            startPage();
+            drawSectionHeader(true);
+          }
+          drawRect(MARGIN, curY, CONTENT_W, rowH, (rIdx % 2 === 1) ? '0.973 0.980 0.988' : '1 1 1', '0.886 0.910 0.941');
+          let x = MARGIN;
+          for (let c = 0; c < tbl.headers.length; c++) {
+            wrapped[c].forEach((ln, li) => drawText(x + padX, curY - padY - fontSize - li * lineHeight + 1, ln, 'F1', fontSize, '0.059 0.090 0.165'));
+            x += colWidths[c];
+          }
+          curY -= rowH;
+        });
+        curY -= 14;
+      });
+
+      if (cmds.length) pages.push(cmds);
+      if (!pages.length) pages.push([]);
+
+      const totalPages = pages.length;
+      pages.forEach((pageCmds, i) => {
+        const left = pdfWinAnsiEncode('WebViewOnline - Analytics Report');
+        const right = pdfWinAnsiEncode(`Page ${i + 1} of ${totalPages}`);
+        pageCmds.push(`0.886 0.910 0.941 RG 0.5 w ${MARGIN} ${(FOOTER_Y + 8).toFixed(2)} m ${(PAGE_W - MARGIN).toFixed(2)} ${(FOOTER_Y + 8).toFixed(2)} l S`);
+        pageCmds.push(`BT /F1 7.5 Tf 0.392 0.455 0.545 rg 1 0 0 1 ${MARGIN} ${(FOOTER_Y - 2).toFixed(2)} Tm (${left}) Tj ET`);
+        pageCmds.push(`BT /F1 7.5 Tf 0.392 0.455 0.545 rg 1 0 0 1 ${(PAGE_W - MARGIN - 60).toFixed(2)} ${(FOOTER_Y - 2).toFixed(2)} Tm (${right}) Tj ET`);
+      });
+
+      const objects = [];
+      objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+      objects.push(`2 0 obj\n<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ')}] /Count ${pages.length} >>\nendobj\n`);
+      objects.push('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n');
+      objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n');
+      pages.forEach((pageCmds, i) => {
+        const streamStr = pageCmds.join('\n') + '\n';
+        objects.push(`${5 + i * 2} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>\nendobj\n`);
+        objects.push(`${6 + i * 2} 0 obj\n<< /Length ${streamStr.length} >>\nstream\n${streamStr}endstream\nendobj\n`);
+      });
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach(obj => { offsets.push(pdf.length); pdf += obj; });
+      const xrefOffset = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i < offsets.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+      return new Blob([pdf], { type: 'application/pdf' });
+    }
+
+    function exportAnalyticsReport() {
+      if (!isAdminSession()) {
+        alert('Only Administrators can export Analytics reports.');
+        return;
+      }
+      const m = analyticsState.lastModel || computeAnalyticsModel();
+      const fmt = (document.getElementById('analyticsExportFormat') || {}).value || 'pdf';
+      const tables = buildAnalyticsReportTables(m);
+      const stamp = m.todayYmd;
+      let blob;
+      let ext;
+      if (fmt === 'xlsx') {
+        blob = buildAnalyticsXlsxBlob(tables);
+        ext = 'xlsx';
+      } else if (fmt === 'csv') {
+        blob = buildAnalyticsCsvBlob(tables);
+        ext = 'csv';
+      } else {
+        blob = buildAnalyticsPdfBlob(m, tables);
+        ext = 'pdf';
+      }
+      triggerBlobDownload(blob, `webviewonline-analytics-report-${stamp}.${ext}`);
+      setAnalyticsBanner(`Exported ${ext.toUpperCase()} analytics report (${m.dateBounds.label}).`, '');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('analyticsDrilldownModal');
+        if (modal && modal.classList.contains('open')) {
+          closeAnalyticsDrilldown();
+        }
+      }
+    });
+
+    window.refreshAnalyticsDashboard = refreshAnalyticsDashboard;
+    window.renderAnalyticsDashboard = renderAnalyticsDashboard;
+    window.onAnalyticsDatePresetChange = onAnalyticsDatePresetChange;
+    window.resetAnalyticsFilters = resetAnalyticsFilters;
+    window.exportAnalyticsReport = exportAnalyticsReport;
+    window.openAnalyticsDrilldown = openAnalyticsDrilldown;
+    window.closeAnalyticsDrilldown = closeAnalyticsDrilldown;
+    window.renderAnalyticsDrilldownRows = renderAnalyticsDrilldownRows;
+    window.openCustomerLineFromAnalytics = openCustomerLineFromAnalytics;
+    window.exportAnalyticsDrilldownCsv = exportAnalyticsDrilldownCsv;
+    window.notifyAnalyticsDataChanged = notifyAnalyticsDataChanged;
+    window.resetAnalyticsState = resetAnalyticsState;
 
   </script>
 

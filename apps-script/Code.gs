@@ -43,6 +43,7 @@ function doPost(e) {
     if (action === 'log') return jsonOut(logClientActivity_(p));
     if (action === 'listactivity') return jsonOut(listActivity_(p));
     if (action === 'exportbackup') return jsonOut(exportBackup_(p));
+    if (action === 'analyticsdata') return jsonOut(getAnalyticsData_(p));
     if (action === 'editactivity' || action === 'deleteactivity' || action === 'clearactivity') {
       return jsonOut({ ok: false, error: 'Activity records cannot be edited or deleted.' });
     }
@@ -51,6 +52,20 @@ function doPost(e) {
     if (!sh) return textOut('Error: sheet not found');
 
     if (action === 'add') {
+      var addExtendPeriod = String(p.extendPeriod || '').trim().toLowerCase();
+      if (addExtendPeriod) {
+        var addCalc = calculateExtendedExpiration_(p.baseExpirationDate, addExtendPeriod);
+        if (!addCalc.ok) return jsonOut(addCalc);
+        sh.appendRow(buildRow_(sh, p, null, addCalc.expirationDate));
+        return jsonOut({
+          ok: true,
+          expirationDate: addCalc.expirationDate,
+          status: addCalc.status,
+          previousExpiration: addCalc.previousExpiration,
+          previousStatus: addCalc.previousStatus,
+          baseDate: addCalc.baseDate
+        });
+      }
       sh.appendRow(buildRow_(sh, p, null));
       return textOut('OK');
     }
@@ -58,9 +73,48 @@ function doPost(e) {
     if (action === 'edit') {
       const row = Number(p.row);
       if (!isFinite(row) || row < 2) return textOut('Error: invalid row');
+      var editExtendPeriod = String(p.extendPeriod || '').trim().toLowerCase();
+      if (editExtendPeriod) {
+        if (row > sh.getLastRow()) return jsonOut({ ok: false, error: 'Error: invalid row' });
+        var existingRow = sh.getRange(row, 1, 1, 9).getValues()[0];
+        var editCalc = calculateExtendedExpiration_(existingRow[8], editExtendPeriod);
+        if (!editCalc.ok) return jsonOut(editCalc);
+        var extendedOut = buildRow_(sh, p, row, editCalc.expirationDate, existingRow);
+        sh.getRange(row, 1, 1, extendedOut.length).setValues([extendedOut]);
+        return jsonOut({
+          ok: true,
+          row: row,
+          expirationDate: editCalc.expirationDate,
+          status: editCalc.status,
+          previousExpiration: editCalc.previousExpiration,
+          previousStatus: editCalc.previousStatus,
+          baseDate: editCalc.baseDate
+        });
+      }
       const out = buildRow_(sh, p, row);
       sh.getRange(row, 1, 1, out.length).setValues([out]);
       return textOut('OK');
+    }
+
+    if (action === 'extend') {
+      const row = Number(p.row);
+      if (!isFinite(row) || row < 2 || row > sh.getLastRow()) {
+        return jsonOut({ ok: false, error: 'Error: invalid row' });
+      }
+      var period = String(p.extendPeriod || p.period || '').trim().toLowerCase();
+      var currentExp = sh.getRange(row, 9).getValue();
+      var calc = calculateExtendedExpiration_(currentExp, period);
+      if (!calc.ok) return jsonOut(calc);
+      sh.getRange(row, 9).setValue(calc.expirationDate);
+      return jsonOut({
+        ok: true,
+        row: row,
+        expirationDate: calc.expirationDate,
+        status: calc.status,
+        previousExpiration: calc.previousExpiration,
+        previousStatus: calc.previousStatus,
+        baseDate: calc.baseDate
+      });
     }
 
     if (action === 'delete') {
@@ -76,12 +130,16 @@ function doPost(e) {
   }
 }
 
-function buildRow_(sh, p, existingRowNum) {
+function buildRow_(sh, p, existingRowNum, expirationOverride, existingRowValues) {
   var helper = '';
   if (existingRowNum) {
-    var prev = sh.getRange(existingRowNum, 1, 1, 9).getValues()[0];
+    var prev = existingRowValues || sh.getRange(existingRowNum, 1, 1, 9).getValues()[0];
     helper = prev[7] != null ? String(prev[7]) : '';
   }
+
+  var expirationVal = expirationOverride !== undefined
+    ? normalizeExpiration_(expirationOverride)
+    : normalizeExpiration_(p.expirationDate);
 
   return [
     String(p.username || ''),
@@ -92,17 +150,168 @@ function buildRow_(sh, p, existingRowNum) {
     String(p.autoPay || ''),
     String(p.notes || ''),
     helper,
-    normalizeExpiration_(p.expirationDate)
+    expirationVal
   ];
+}
+
+function getExpirationTz_() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (ss && ss.getSpreadsheetTimeZone) {
+      var sheetTz = ss.getSpreadsheetTimeZone();
+      if (sheetTz) return sheetTz;
+    }
+  } catch (err) {}
+  return Session.getScriptTimeZone() || ACTIVITY_TZ;
+}
+
+function isValidYmd_(year, month, day) {
+  if (!isFinite(year) || !isFinite(month) || !isFinite(day)) return false;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  var dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() + 1 === month &&
+    dt.getUTCDate() === day
+  );
+}
+
+function parseYmdParts_(val) {
+  if (val == null || val === '') return null;
+  if (val instanceof Date) {
+    if (isNaN(val.getTime())) return null;
+    var formatted = Utilities.formatDate(val, getExpirationTz_(), 'yyyy-MM-dd');
+    return parseYmdParts_(formatted);
+  }
+  if (typeof val === 'number' && isFinite(val) && val >= 20000 && val <= 60000) {
+    var serialDate = new Date(Math.round((val - 25569) * 86400 * 1000));
+    return {
+      year: serialDate.getUTCFullYear(),
+      month: serialDate.getUTCMonth() + 1,
+      day: serialDate.getUTCDate()
+    };
+  }
+  var s = String(val).trim();
+  if (!s) return null;
+
+  var iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s])/);
+  if (iso) {
+    var y = Number(iso[1]);
+    var m = Number(iso[2]);
+    var d = Number(iso[3]);
+    return isValidYmd_(y, m, d) ? { year: y, month: m, day: d } : null;
+  }
+
+  var slash = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (slash) {
+    var sm = Number(slash[1]);
+    var sd = Number(slash[2]);
+    var sy = Number(slash[3]);
+    return isValidYmd_(sy, sm, sd) ? { year: sy, month: sm, day: sd } : null;
+  }
+
+  var parsed = new Date(s);
+  if (isNaN(parsed.getTime())) return null;
+  return parseYmdParts_(Utilities.formatDate(parsed, getExpirationTz_(), 'yyyy-MM-dd'));
+}
+
+function formatYmd_(parts) {
+  if (!parts) return '';
+  var y = String(parts.year);
+  var m = (parts.month < 10 ? '0' : '') + parts.month;
+  var d = (parts.day < 10 ? '0' : '') + parts.day;
+  return y + '-' + m + '-' + d;
+}
+
+function todayYmdParts_() {
+  return parseYmdParts_(Utilities.formatDate(new Date(), getExpirationTz_(), 'yyyy-MM-dd'));
+}
+
+function compareYmd_(a, b) {
+  if (a.year !== b.year) return a.year - b.year;
+  if (a.month !== b.month) return a.month - b.month;
+  return a.day - b.day;
+}
+
+function isValidExtensionPeriod_(code) {
+  return (
+    code === '24h' ||
+    code === '48h' ||
+    code === '1w' ||
+    code === '2w' ||
+    code === '1m' ||
+    code === '3m' ||
+    code === '6m' ||
+    code === '1y'
+  );
+}
+
+function addCalendarDays_(parts, days) {
+  var dt = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + days));
+  return {
+    year: dt.getUTCFullYear(),
+    month: dt.getUTCMonth() + 1,
+    day: dt.getUTCDate()
+  };
+}
+
+function addCalendarMonths_(parts, months) {
+  var totalMonths = parts.year * 12 + (parts.month - 1) + months;
+  var targetYear = Math.floor(totalMonths / 12);
+  var targetMonthIndex = ((totalMonths % 12) + 12) % 12;
+  var daysInTargetMonth = new Date(Date.UTC(targetYear, targetMonthIndex + 1, 0)).getUTCDate();
+  var targetDay = Math.min(parts.day, daysInTargetMonth);
+  return {
+    year: targetYear,
+    month: targetMonthIndex + 1,
+    day: targetDay
+  };
+}
+
+function addExtensionPeriod_(baseParts, code) {
+  switch (code) {
+    case '24h': return addCalendarDays_(baseParts, 1);
+    case '48h': return addCalendarDays_(baseParts, 2);
+    case '1w':  return addCalendarDays_(baseParts, 7);
+    case '2w':  return addCalendarDays_(baseParts, 14);
+    case '1m':  return addCalendarMonths_(baseParts, 1);
+    case '3m':  return addCalendarMonths_(baseParts, 3);
+    case '6m':  return addCalendarMonths_(baseParts, 6);
+    case '1y':  return addCalendarMonths_(baseParts, 12);
+    default:    return null;
+  }
+}
+
+function calculateExtendedExpiration_(existingExpirationVal, periodCode, nowParts) {
+  var code = String(periodCode || '').trim().toLowerCase();
+  if (!isValidExtensionPeriod_(code)) {
+    return { ok: false, error: 'Invalid extension period: ' + code };
+  }
+  var today = nowParts || todayYmdParts_();
+  var existing = parseYmdParts_(existingExpirationVal);
+  var isActive = !!(existing && compareYmd_(existing, today) >= 0);
+  var baseParts = isActive ? existing : today;
+  var nextParts = addExtensionPeriod_(baseParts, code);
+  if (!nextParts) {
+    return { ok: false, error: 'Invalid extension period: ' + code };
+  }
+  var nextYmd = formatYmd_(nextParts);
+  var nextStatus = compareYmd_(nextParts, today) >= 0 ? 'Active' : 'Expired';
+  return {
+    ok: true,
+    previousExpiration: existing ? formatYmd_(existing) : '',
+    previousStatus: existing ? (isActive ? 'Active' : 'Expired') : 'None',
+    baseDate: formatYmd_(baseParts),
+    expirationDate: nextYmd,
+    status: nextStatus
+  };
 }
 
 function normalizeExpiration_(val) {
   if (val == null || String(val).trim() === '') return '';
-  var s = String(val).trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  var d = new Date(s);
-  if (isNaN(d.getTime())) return s;
-  return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var parts = parseYmdParts_(val);
+  if (parts) return formatYmd_(parts);
+  return String(val).trim();
 }
 
 function textOut(msg) {
@@ -565,5 +774,77 @@ function exportBackup_(p) {
     users: users,
     activityLog: activityEntries,
     additionalSheets: additionalSheets
+  };
+}
+
+function getAnalyticsData_(p) {
+  var admin = requireAdmin_(p);
+  if (!admin) return { ok: false, error: 'Only the Admin can access Analytics.' };
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var dataSheet = ss.getSheetByName(SHEET_NAME);
+  var dataRows = [];
+
+  if (dataSheet) {
+    var lastRow = dataSheet.getLastRow();
+    var lastCol = Math.max(9, dataSheet.getLastColumn());
+    if (lastRow >= 2) {
+      var raw = dataSheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+      for (var r = 0; r < raw.length; r++) {
+        var rowOut = [];
+        for (var j = 0; j < 9; j++) {
+          rowOut.push(serializeCell_(raw[r][j], j));
+        }
+        dataRows.push({ sheetRow: r + 2, values: rowOut });
+      }
+    }
+  }
+
+  var activityEntries = [];
+  var actSheet = ss.getSheetByName(ACTIVITY_SHEET_NAME);
+  if (actSheet) {
+    var actLast = actSheet.getLastRow();
+    if (actLast >= 2) {
+      var actVals = actSheet.getRange(2, 1, actLast - 1, 3).getValues();
+      for (var a = 0; a < actVals.length; a++) {
+        var ts = Number(actVals[a][0]);
+        var actor = String(actVals[a][1] || '').trim();
+        var sentence = String(actVals[a][2] || '').trim();
+        if (sentence || actor) {
+          activityEntries.push({
+            timestamp: isFinite(ts) && ts > 0 ? ts : null,
+            actor: actor,
+            activity: sentence
+          });
+        }
+      }
+    }
+  }
+
+  var rawUsers = readUserRecords_();
+  var users = [];
+  var hasAdmin = false;
+  for (var u = 0; u < rawUsers.length; u++) {
+    if (!rawUsers[u] || !rawUsers[u].username) continue;
+    var role = rawUsers[u].role === 'admin' ? 'admin' : 'user';
+    if (role === 'admin') hasAdmin = true;
+    users.push({ username: String(rawUsers[u].username), role: role });
+  }
+  if (!hasAdmin) {
+    users.unshift({ username: 'Admin', role: 'admin' });
+  }
+
+  return {
+    ok: true,
+    meta: {
+      spreadsheetName: ss.getName(),
+      timezone: getBackupTz_(),
+      activityTimezone: ACTIVITY_TZ,
+      generatedBy: admin.username,
+      generatedAt: new Date().toISOString()
+    },
+    dataRows: dataRows,
+    users: users,
+    activityLog: activityEntries
   };
 }
