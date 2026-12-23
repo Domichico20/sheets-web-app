@@ -21,7 +21,7 @@ const SHEET_NAME = 'data';
 const ACTIVITY_SHEET_NAME = 'ActivityLog';
 const USERS_PROP = 'APP_USERS_V1';
 /** Must match the password the web app sends as the script gate (index.html APP_GATE_PASSWORD). */
-const APP_PASSWORD = 'REPLACE_WITH_YOUR_APP_PASSWORD';
+const APP_PASSWORD = 'Google#2020';
 /** Initial Admin account password. Matches the existing unlock password in index.html. */
 const DEFAULT_ADMIN_PASSWORD = 'Google#2020';
 const ACTIVITY_TZ = 'America/Chicago';
